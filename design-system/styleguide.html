@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NextCheck Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<style>
+  .sg { max-width: 880px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 40px; }
+  .sg section { display: flex; flex-direction: column; gap: 16px; }
+  .sg h2 { font-family: var(--font-display); font-size: var(--fs-lg); margin: 0; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .sw { border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; background: var(--surface); }
+  .sw .c { height: 56px; }
+  .sw .n { padding: 8px 10px; font-size: var(--fs-xs); }
+  .sw code { color: var(--ink-muted); }
+  .demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+  .rule { font-size: var(--fs-sm); color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<main class="sg">
+  <header class="stack">
+    <span class="label">Design system · v0.1</span>
+    <h1 class="h-screen">NextCheck</h1>
+    <p class="muted">For mothers who had gestational diabetes, and the family member who helps them. Calm, clear and never blaming. Neem green carries trust and actions; turmeric marks the human moments with the helper and the baby.</p>
+  </header>
+
+  <section>
+    <h2>Colour</h2>
+    <div class="swatches" id="swatches"></div>
+    <p class="rule">Status colours always come with a word ("Due now"), never alone. Turmeric is only for helper and baby moments.</p>
+  </section>
+
+  <section>
+    <h2>Type</h2>
+    <div class="stack">
+      <div class="big-date">13 Dec</div>
+      <div class="h-screen">Your next sugar test</div>
+      <div class="h-card">What the test involves</div>
+      <p>Body text is Figtree at 17px. It stays short and plain: what to do, when, and why it matters for you.</p>
+      <p class="small muted">Secondary text, 15px, for hints and notes.</p>
+      <span class="label">Label · 13px</span>
+    </div>
+    <p class="rule">Headings: Bricolage Grotesque. Body: Figtree, falling back to Noto Sans Devanagari and Telugu for Hindi and Telugu. Never below 16px for reading.</p>
+  </section>
+
+  <section>
+    <h2>Buttons</h2>
+    <div class="row">
+      <button class="btn btn-primary">Plan my test</button>
+      <button class="btn btn-secondary">Read the test guide</button>
+      <button class="btn btn-ghost">Edit date</button>
+      <button class="btn btn-danger">Remove helper</button>
+    </div>
+    <div style="max-width:360px"><button class="btn btn-google"><span aria-hidden="true">G</span> Continue with Google</button></div>
+    <p class="rule">One primary button per screen. Every tap target is at least 48px tall.</p>
+  </section>
+
+  <section>
+    <h2>Status</h2>
+    <div class="row">
+      <span class="pill pill-upcoming">Upcoming</span>
+      <span class="pill pill-due">Due now</span>
+      <span class="pill pill-overdue">Still worth doing</span>
+      <span class="pill pill-done">Done</span>
+      <span class="pill pill-paused">Paused</span>
+    </div>
+    <p class="rule">Overdue reads "Still worth doing", never "Missed".</p>
+  </section>
+
+  <section>
+    <h2>Cards and banners</h2>
+    <div class="demo">
+      <div class="test-card">
+        <div class="meta"><span class="label">Your next test</span><span class="pill pill-due">Due now</span></div>
+        <div class="big-date">13 Dec</div>
+        <p class="muted">Glucose drink test (OGTT) · 6 weeks after birth</p>
+        <div class="actions"><button class="btn btn-primary">Plan my test</button><button class="btn btn-secondary">Read the test guide</button></div>
+      </div>
+      <div class="stack">
+        <div class="banner banner-helper"><span class="icon" aria-hidden="true">👶</span><span><strong>Amma</strong> will look after the baby on 13 Dec.</span></div>
+        <div class="banner banner-info"><span class="icon" aria-hidden="true">ℹ</span><span>This is a record of what your doctor told you. It is not a diagnosis.</span></div>
+        <div class="banner banner-note"><span class="icon" aria-hidden="true">🔒</span><span>Only you can see your results unless you choose to share them.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Form controls</h2>
+    <div class="demo">
+      <div class="stack">
+        <div class="field"><label for="sg-date">Baby's birth date</label><input id="sg-date" class="input" type="date" value="2026-11-01"><span class="hint">We use this to work out your test dates.</span></div>
+        <div class="field"><label for="sg-err">Next test date</label><input id="sg-err" class="input" type="date" aria-invalid="true"><span class="error">Add the date your doctor gave you.</span></div>
+      </div>
+      <div class="stack">
+        <fieldset class="choices"><legend>What did your doctor say?</legend>
+          <label class="choice"><input type="radio" name="sg-v" checked><span>Normal</span></label>
+          <label class="choice"><input type="radio" name="sg-v"><span>A little high</span></label>
+          <label class="choice"><input type="radio" name="sg-v"><span>Diabetes</span></label>
+          <label class="choice"><input type="radio" name="sg-v"><span>Something else</span></label>
+        </fieldset>
+        <label class="switch"><span>Share my results with Amma</span><input type="checkbox"><span class="track" aria-hidden="true"></span></label>
+        <label class="check"><input type="checkbox"><span>I understand who can see my information.</span></label>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Lists</h2>
+    <div class="list" style="max-width:420px">
+      <button class="list-row">📋 <span>My test history</span><span class="chev">›</span></button>
+      <button class="list-row">🤰 <span>I'm pregnant again</span><span class="chev">›</span></button>
+      <button class="list-row">⚙ <span>Settings</span><span class="chev">›</span></button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Voice</h2>
+    <ul class="stack small" style="margin:0;padding-left:18px">
+      <li>Say what to do and when: "Plan your test for the week of 13 Dec."</li>
+      <li>Never judge a result. Record what the doctor said.</li>
+      <li>Never blame: "Still worth doing" instead of "Missed".</li>
+      <li>End medical guidance with "Check with your doctor".</li>
+    </ul>
+  </section>
+</main>
+<script>
+  const tokens = ['--bg','--surface','--surface-sunk','--ink','--ink-muted','--line','--brand','--brand-soft','--accent','--accent-soft','--st-upcoming-bg','--st-due-bg','--st-overdue-bg','--st-done-bg','--st-paused-bg','--danger'];
+  const cs = getComputedStyle(document.documentElement);
+  document.getElementById('swatches').innerHTML = tokens.map(t =>
+    `<div class="sw"><div class="c" style="background:var(${t})"></div><div class="n"><strong>${t.replace('--','')}</strong><br><code>${cs.getPropertyValue(t).trim()}</code></div></div>`).join('');
+</script>
+</body>
+</html>

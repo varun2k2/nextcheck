@@ -1,0 +1,100 @@
+/* NextCheck design tokens v1.0, based on the "minimal" design system.
+   Intent: minimal, clean and bold, so a tired new mother sees one clear next step per screen.
+   Primary near-black for actions, deep indigo (secondary) for the helper and baby moments,
+   semantic success / warning / danger for test status, warm off-white surface.
+   Fonts: Inter (display), Open Sans (body), Inconsolata (numbers and dates in data),
+   with Noto Sans Devanagari and Telugu as fallbacks for Hindi and Telugu.
+   Spacing: 4/8/12/16/24/32 (+48 for screen ends). */
+
+:root {
+  /* Foundations (from the minimal system) */
+  --primary: #0c0c09;
+  --secondary: #312c85;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+
+  /* Semantic surfaces and text */
+  --bg: #f4f4f1;            /* surface */
+  --surface: #ffffff;
+  --surface-sunk: #ebebe6;
+  --ink: #0c0c09;           /* text */
+  --ink-muted: #55554e;     /* 7.0:1 on --bg: passes AA for body text */
+  --line: #dcdcd5;
+
+  /* Roles used by components */
+  --brand: var(--primary);        /* primary buttons, active tab, links */
+  --brand-strong: #000000;
+  --brand-soft: #e8e8e3;          /* selected chips, info banners */
+  --on-brand: #ffffff;
+  --accent: var(--secondary);     /* helper and baby moments only */
+  --accent-soft: #e9e8f4;
+
+  /* Test status: always paired with a word. Inks are darkened from the foundations so text passes AA on its tint. */
+  --st-upcoming-ink: #312c85;  --st-upcoming-bg: #e9e8f4;
+  --st-due-ink: #92400e;       --st-due-bg: #fdf0dc;
+  --st-overdue-ink: #b91c1c;   --st-overdue-bg: #fbe5e5;
+  --st-done-ink: #15803d;      --st-done-bg: #def3e5;
+  --st-paused-ink: #55554e;    --st-paused-bg: #ebebe6;
+
+  /* Type */
+  --font-display: "Inter", "Noto Sans Devanagari", "Noto Sans Telugu", system-ui, sans-serif;
+  --font-body: "Open Sans", "Noto Sans Devanagari", "Noto Sans Telugu", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Inconsolata", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --fs-xs: 0.8125rem;  /* 13px labels */
+  --fs-sm: 0.9375rem;  /* 15px secondary */
+  --fs-md: 1.0625rem;  /* 17px body; never below 16px for reading */
+  --fs-lg: 1.25rem;    /* 20px card titles */
+  --fs-xl: 1.75rem;    /* 28px screen titles */
+  --fs-2xl: 2.75rem;   /* 44px the one big date: bold */
+  --lh-tight: 1.15;
+  --lh-body: 1.55;
+
+  /* Space */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+
+  /* Shape and depth: minimal means borders, not shadows */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-pill: 999px;
+  --shadow-card: 0 0 0 1px var(--line);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--primary);
+
+  /* Motion */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --m-fast: 120ms;
+  --m-screen: 220ms;
+
+  /* Layout */
+  --app-max: 480px;
+  --tap: 48px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0c09; --surface: #171714; --surface-sunk: #1f1f1b; --ink: #f4f4f1; --ink-muted: #b3b3aa; --line: #2e2e29;
+    --brand: #f4f4f1; --brand-strong: #ffffff; --brand-soft: #262622; --on-brand: #0c0c09;
+    --accent: #a9a5ec; --accent-soft: #23214a;
+    --st-upcoming-ink: #b9b6f0; --st-upcoming-bg: #23214a;
+    --st-due-ink: #f6c27a; --st-due-bg: #3a2a10;
+    --st-overdue-ink: #f6a3a3; --st-overdue-bg: #3d1717;
+    --st-done-ink: #86dca5; --st-done-bg: #14321f;
+    --st-paused-ink: #b3b3aa; --st-paused-bg: #262622;
+    --shadow-card: 0 0 0 1px var(--line);
+    --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c0c09; --surface: #171714; --surface-sunk: #1f1f1b; --ink: #f4f4f1; --ink-muted: #b3b3aa; --line: #2e2e29;
+  --brand: #f4f4f1; --brand-strong: #ffffff; --brand-soft: #262622; --on-brand: #0c0c09;
+  --accent: #a9a5ec; --accent-soft: #23214a;
+  --st-upcoming-ink: #b9b6f0; --st-upcoming-bg: #23214a;
+  --st-due-ink: #f6c27a; --st-due-bg: #3a2a10;
+  --st-overdue-ink: #f6a3a3; --st-overdue-bg: #3d1717;
+  --st-done-ink: #86dca5; --st-done-bg: #14321f;
+  --st-paused-ink: #b3b3aa; --st-paused-bg: #262622;
+  --shadow-card: 0 0 0 1px var(--line);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink);
+  color-scheme: dark;
+}
