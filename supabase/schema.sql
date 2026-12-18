@@ -66,6 +66,7 @@ create table if not exists public.results (
   next_test_date date not null check (next_test_date > test_date),
   prescription_file text,                -- path in the private 'prescriptions' storage bucket
   added_by uuid references public.profiles (id) on delete set null,  -- empty or the mother = added by her
+  added_by_name text,                    -- e.g. 'Dr. Meera Iyer (Doctor)', shown in her History
   created_at timestamptz not null default now()
 );
 
@@ -77,7 +78,7 @@ create table if not exists public.clinic_links (
 );
 
 create table if not exists public.discharge_qrs (
-  code text primary key default ('NC-' || upper(substr(md5(random()::text), 1, 6))),
+  code text primary key default ('NC-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 10))),
   clinic_id uuid not null references public.clinics (id) on delete cascade,
   created_by uuid references public.profiles (id) on delete set null,
   mother_first_name text not null,
@@ -108,6 +109,7 @@ create table if not exists public.care_notes (
   clinic_id uuid not null references public.clinics (id) on delete cascade,
   mother_id uuid not null references public.profiles (id) on delete cascade,
   author_id uuid references public.profiles (id) on delete set null,
+  author_name text,
   text text not null,
   created_at timestamptz not null default now()
 );
@@ -213,6 +215,11 @@ create policy notes_clinic_add on public.care_notes for insert
 
 create policy reminders_own_read on public.reminders for select using (mother_id = auth.uid());
 
+-- Table access for signed-in people (RLS above still limits which rows). Visitors get nothing but error_logs insert.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+revoke all on all tables in schema public from anon;
+
 -- error logs: write-only from the app; a signed-in person can only log under their own id
 create policy error_logs_add on public.error_logs for insert to anon, authenticated
   with check (user_id is null or user_id = auth.uid());
@@ -286,8 +293,11 @@ begin
   delete from auth.users where id = auth.uid();
 end $$;
 
-revoke all on function public.join_or_create_clinic(text, text, text), public.read_qr(text), public.use_qr(text, boolean),
+revoke all on function public.join_or_create_clinic(text, text, text), public.use_qr(text, boolean),
   public.link_clinic(text), public.my_shared_clinic(), public.delete_my_account() from public, anon;
+-- read_qr is open to visitors: the QR prefills sign-up before she has an account.
+-- Codes are 10 characters (about a trillion combinations), single use, and expire after 30 days.
+grant execute on function public.read_qr(text) to anon;
 grant execute on function public.join_or_create_clinic(text, text, text), public.read_qr(text), public.use_qr(text, boolean),
   public.link_clinic(text), public.my_shared_clinic(), public.delete_my_account() to authenticated;
 

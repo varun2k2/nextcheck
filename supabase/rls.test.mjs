@@ -50,12 +50,14 @@ await as(null, `update clinicians set verified_at = now() where user_id in ('${U
 
 const qr = await as('d1', `insert into discharge_qrs (clinic_id, created_by, mother_first_name, baby_birth_date, gdm_treatment)
   values (my_clinic(), auth.uid(), 'Priya', current_date - 20, 'Diet') returning code`);
-ok(!qr.error && /^NC-[0-9A-F]{6}$/.test(qr.rows[0]?.code), 'verified d1 makes a discharge QR ' + (qr.rows[0]?.code || qr.error));
+ok(!qr.error && /^NC-[0-9A-F]{10}$/.test(qr.rows[0]?.code), 'verified d1 makes a discharge QR ' + (qr.rows[0]?.code || qr.error));
 const code = qr.rows[0].code;
 ok((await as('d3', `insert into discharge_qrs (clinic_id, created_by, mother_first_name, baby_birth_date, gdm_treatment)
   values ((select clinic_id from clinicians where user_id = auth.uid()), auth.uid(), 'X', current_date, 'Diet')`)).error, 'unverified d3 cannot make a QR');
 
 // --- mothers ---
+ok((await as('anon', 'select * from read_qr($1)', [code])).rows[0]?.mother_first_name === 'Priya', 'visitor (QR scan before sign-up) reads QR prefill');
+ok(!!(await as('anon', 'select use_qr($1, true)', [code])).error, 'visitor cannot use a QR');
 const pre = await as('m1', 'select * from read_qr($1)', [code.toLowerCase()]);
 ok(pre.rows[0]?.mother_first_name === 'Priya' && pre.rows[0]?.clinic_name === "City Women's Hospital", 'mother reads QR prefill');
 for (const m of ['m1', 'm2']) {

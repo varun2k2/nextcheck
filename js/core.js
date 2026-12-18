@@ -1,6 +1,6 @@
-/* NextCheck v3 core: state, rules, the shared screens and the care team.
-   Each version (shell-a/b/c.js) adds its own home screen and navigation and calls NC.start(...).
-   Plain JS, prototype only: made-up data kept in this browser. */
+/* NextCheck core: state, rules, the shared screens and the care team.
+   shell-a.js adds the Today dashboard and bottom tabs and calls NC.start(...).
+   Data lives in Supabase (js/db.js). Only preferences (language, an unfinished sign-up) stay in this browser. */
 (() => {
   /* ---------- Dates ---------- */
   const DAY = 864e5;
@@ -14,9 +14,25 @@
 
   /* ---------- State ---------- */
   let KEY = 'nc3', S, SHELL, route;
-  const fresh = lang => ({ lang: lang || 'en', accounts: [], cur: null, m: {}, clinics: {}, qrs: [], notes: {}, draft: null, authRole: 'mother', lastRoute: null });
-  const load = () => { try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); } };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage blocked: keep working in memory */ } };
+  const fresh = lang => ({ lang: lang || 'en', accounts: [], cur: null, m: {}, clinics: {}, qrs: [], notes: {}, cohort: [], draft: null, authRole: 'mother', lastRoute: null });
+  const DB = window.NCDB;
+  const load = () => { let p = {}; try { p = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage blocked */ } S = fresh(p.lang); S.draft = p.draft || null; S.authRole = p.authRole || 'mother'; };
+  const savePrefs = () => { try { const d = S.draft ? { ...S.draft } : null; if (d) delete d.pw; localStorage.setItem(KEY, JSON.stringify({ lang: S.lang, draft: d, authRole: S.authRole })); } catch (e) { /* storage blocked */ } };
+  // save(): keep preferences locally; a signed-in mother's changes go to Supabase a moment later.
+  let saveTimer = null;
+  const syncNow = async () => { clearTimeout(saveTimer); saveTimer = null; const m = M(); if (!m || acct()?.role !== 'mother') return;
+    try { await DB.saveMother(m, S.lang, iso(dueOf(m)), iso(dayOf(m))); } catch (e) { toast(t('e_save')); } };
+  const save = () => { savePrefs(); if (S.cur && acct()?.role === 'mother') { clearTimeout(saveTimer); saveTimer = setTimeout(syncNow, 600); } };
+  // Put what Supabase returned into the screen state.
+  function apply(res) {
+    const keep = { lang: S.lang, draft: S.draft, authRole: S.authRole }, ui = res.kind === 'none' ? {} : { cSel: S.cSel, cFilter: S.cFilter, cQuery: S.cQuery, qrSel: S.qrSel, lastRoute: S.lastRoute };
+    S = fresh(res.lang || keep.lang); S.draft = keep.draft; S.authRole = keep.authRole; Object.assign(S, ui);
+    if (res.kind === 'mother') { S.accounts = [res.acct]; S.cur = res.acct.email; S.m[res.acct.email] = res.m; S.authRole = 'mother'; S.draft = null; }
+    if (res.kind === 'clinician') { S.accounts = [res.acct]; S.cur = res.acct.email; S.cohort = res.cohort; S.notes = res.notes; S.qrs = res.qrs; S.authRole = 'clinician'; S.lang = 'en'; S.draft = null; }
+    savePrefs();
+  }
+  const busy = on => document.body.classList.toggle('is-busy', !!on);
+  async function refresh(to) { busy(true); try { const res = await DB.load(); apply(res); if (to) go(to); else render(); } catch (e) { toast(t('e_load')); } finally { busy(false); } }
   const acct = () => S.accounts.find(a => a.email === S.cur);
   const M = () => S.m[S.cur];
   const findAcct = email => S.accounts.find(a => a.email === String(email).toLowerCase());
@@ -175,60 +191,46 @@
     ]; };
   const CPILL = { upcoming: ['pill-upcoming', 'Upcoming'], due: ['pill-due', 'Due now'], overdue: ['pill-late', 'Overdue'], paused: ['pill-paused', 'Paused'] };
   const cpill = st => `<span class="pill ${CPILL[st][0]}">${CPILL[st][1]}</span>`;
-  const myMothers = () => { const a = acct(); return Object.entries(S.m).filter(([, m]) => m.clinic && m.clinic === a.clinic && m.sharedAt).map(([email, m]) => ({ ...m, id: email, real: true })); };
-  const cohort = () => [...myMothers(), ...DEMO().map(x => ({ ...x, real: false }))];
+  const cohort = () => S.cohort || [];
   const findMother = id => cohort().find(x => x.id === id);
 
   /* ---------- Accounts ---------- */
-  function signIn(a) { S.cur = a.email; S.authRole = a.role; S.draft = null; save(); go(a.role === 'clinician' ? 'c-home' : 'home'); }
   function startSignup(extra = {}) { S.draft = { step: 1, ...extra }; S.authRole = 'mother'; save(); go('signup'); }
-  function finishSignup() {
-    const d = S.draft, email = d.email.toLowerCase();
-    S.accounts.push({ email, pw: d.google ? 'google' : d.pw, name: d.name, role: 'mother' });
-    S.m[email] = { name: d.name, mobile: d.mobile, birthDate: d.birth, treatment: d.treat, hospital: d.hosp || '', consentAt: iso(today()), clinic: null, sharedAt: null, paused: false, plannedDate: null, results: [], questions: '', prep: {}, bag: [], toldFamily: false };
-    if (d.qrId) { const q = S.qrs.find(x => x.id === d.qrId); if (q) q.usedBy = email; }
-    S.cur = email; S.authRole = 'mother';
-    if (d.qrId) { d.step = 4; save(); render(); return; }
-    S.draft = null; save(); go('home'); toast(t('plan_ready'));
+  // Last sign-up step done: with Google she is already signed in, so her rows are made now;
+  // with email and password, Supabase first emails a confirmation link and her rows are made when she comes back.
+  async function finishSignup() {
+    const d = S.draft;
+    if (!d.google && !d.pw) { d.step = 1; save(); render(); return setTimeout(() => showErr('e-spw', t('e_pw_again')), 0); }
+    busy(true);
+    try {
+      if (d.google && await DB.session()) { await DB.createMother(d, S.lang); S.draft = null; savePrefs(); await refresh('home'); toast(d.qrCode && d.share ? t('linked', { c: esc(d.clinicName || '') }) : t('plan_ready')); return; }
+      const meta = { nc_signup: { name: d.name, mobile: d.mobile, birth: d.birth, treat: d.treat, hosp: d.hosp || '', qrCode: d.qrCode || null, share: !!d.share, lang: S.lang } };
+      const r = await DB.signUpPw(d.email, d.pw, meta);
+      if (r.error) { d.step = 1; save(); render(); setTimeout(() => showErr('e-semail', r.error.message === 'exists' ? t('e_exists') : t('e_signup')), 0); return; }
+      if (r.session) { await DB.createMother(meta.nc_signup, S.lang); S.draft = null; savePrefs(); await refresh('home'); toast(t('plan_ready')); return; }
+      S.draft = { step: 'email', email: d.email }; savePrefs(); go('check-email');
+    } catch (e) { toast(t('e_save')); } finally { busy(false); }
+  }
+  // A signed-in person with no profile yet: finish what they started.
+  async function finishNewUser(user) {
+    const md = user.user_metadata || {};
+    if (md.nc_signup) { await DB.createMother(md.nc_signup, md.nc_signup.lang || S.lang); S.draft = null; return refresh('home').then(() => toast(t('plan_ready'))); }
+    if (md.nc_clinician) { await DB.createClinician(md.nc_clinician); S.draft = null; return refresh('c-home').then(() => toast(`Welcome, ${md.nc_clinician.name}.`)); }
+    // New Google user: continue sign-up step 1 with her Google name and email.
+    const keep = S.draft && S.draft.qrCode ? S.draft : {};
+    S.draft = { ...keep, step: 1, google: true, name: keep.name || md.given_name || (md.full_name || md.name || '').split(' ')[0] || '', email: user.email };
+    S.authRole = 'mother'; savePrefs(); go('signup');
+  }
+  function downloadIcs(day, yearly) {
+    const d = iso(day).replace(/-/g, ''), d2 = iso(addDays(day, 1)).replace(/-/g, ''), now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NextCheck//EN', 'BEGIN:VEVENT', `UID:nextcheck-${d}@nextcheck`, `DTSTAMP:${now}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${d2}`,
+      'SUMMARY:My sugar test (OGTT)', 'DESCRIPTION:No food for at least 8 hours before (usually overnight). Water is fine. Plan about 2.5 hours at the lab.', yearly ? 'RRULE:FREQ=YEARLY' : '', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'nextcheck-sugar-test.ics'; document.body.appendChild(a); a.click(); a.remove();
   }
   const waText = () => t('wa_text', { d: fmtLong(dayOf(M())) });
 
-  /* ---------- Google-style picker (prototype stand-in for Google sign-in) ---------- */
-  function googlePicker() {
-    const known = S.accounts.filter(a => a.pw === 'google' && a.role === 'mother');
-    sheet(`<div class="g-sheet stack"><div class="g-head">${GOOGLE}<span>${t('g_head')}</span></div>
-      <h2 class="g-title">${t('g_title')}</h2><p class="g-sub">${t('g_sub')}</p>
-      ${known.length ? `<div class="g-list">${known.map(a => `<button type="button" class="g-acct" data-email="${esc(a.email)}"><span class="g-av" aria-hidden="true">${esc(a.name.charAt(0).toUpperCase())}</span><span><b>${esc(a.name)}</b><small>${esc(a.email)}</small></span></button>`).join('')}</div><p class="g-or">${t('g_other')}</p>` : ''}
-      <form id="g-form" class="stack" novalidate>
-        <div class="field"><label for="g-name">${t('f_name')}</label><input id="g-name" class="input" autocomplete="given-name"></div>
-        <div class="field"><label for="g-email">${t('g_email')}</label><input id="g-email" class="input" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com">${err('e-g')}</div>
-        <button class="btn g-next" type="submit">${t('a_next')}</button></form>
-      <p class="g-note">${t('g_note')}</p><button type="button" class="btn btn-ghost btn-block" id="g-cancel">${t('cancel')}</button></div>`, ov => {
-      ov.querySelector('#g-cancel').onclick = closeSheet;
-      ov.querySelectorAll('.g-acct').forEach(b => b.onclick = () => { const a = findAcct(b.dataset.email); closeSheet(); signIn(a); toast(t('welcome_back', { n: a.name })); });
-      ov.querySelector('#g-form').onsubmit = e => {
-        e.preventDefault();
-        const name = ov.querySelector('#g-name').value.trim(), email = ov.querySelector('#g-email').value.trim().toLowerCase();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showErr('e-g', t('e_email'));
-        const a = findAcct(email);
-        if (a) { if (a.role !== 'mother') return showErr('e-g', t('e_kind')); closeSheet(); signIn(a); toast(t('welcome_back', { n: a.name })); return; }
-        if (!name) return showErr('e-g', t('e_name'));
-        closeSheet();
-        const keep = S.draft && S.draft.qrId ? S.draft : {};
-        S.draft = { ...keep, step: 1, google: true, name, email }; S.authRole = 'mother'; save(); go('signup');
-      };
-      ov.querySelector('#g-name').focus();
-    });
-  }
-  function otpSheet(onOk) {
-    sheet(`<form id="otp-form" class="stack" novalidate><h2 class="h-card">${t('otp_title')}</h2><p class="muted">${t('otp_body', { m: maskMobile(S.draft.mobile) })}</p>
-      <div class="field"><label for="otp">${t('otp_btn')}</label><input id="otp" class="input otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6">${err('e-otp')}<span class="hint">${t('otp_hint')}</span></div>
-      <button class="btn btn-primary btn-block" type="submit">${t('otp_btn')}</button><button type="button" class="btn btn-ghost btn-block" id="otp-cancel">${t('cancel')}</button></form>`, ov => {
-      ov.querySelector('#otp-cancel').onclick = closeSheet;
-      ov.querySelector('#otp-form').onsubmit = e => { e.preventDefault(); if (!/^\d{6}$/.test(ov.querySelector('#otp').value.trim())) return showErr('e-otp', t('e_otp')); closeSheet(); onOk(); };
-      ov.querySelector('#otp').focus();
-    });
-  }
+  /* ---------- Google sign-in (real Google page; comes back to this app) ---------- */
+  async function googleSignIn() { savePrefs(); try { await DB.google(); } catch (e) { toast(t('e_google')); } }
 
   /* ---------- Shared screens ---------- */
   const guideHtml = () => `<div class="guide stack">
@@ -248,14 +250,16 @@
         <button class="btn btn-secondary btn-block" data-action="to-login" data-role="mother">${t('w_login')}</button>
         <button class="btn btn-ghost btn-block" data-go="qr-pick">${ms('qr_code_scanner')}${t('w_qr')}</button>
         <p class="small center"><a href="#" data-action="to-login" data-role="clinician">${t('w_staff')}</a></p>
-        <p class="small muted center">${t('w_proto')} <a href="#" data-action="reset">${t('reset')}</a>${S.lang === 'hi' ? ' ' + t('draft_hi') : ''}</p>
+        ${S.lang === 'hi' ? `<p class="small muted center">${t('draft_hi')}</p>` : ''}
         <p class="small center"><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a> · <a href="#" data-action="page" data-page="page-terms">${t('terms')}</a></p></div>` },
 
-    'qr-pick': { title: () => t('qr_pick_title'), back: 'welcome', html: () => {
-      const open = S.qrs.filter(q => !q.usedBy && parse(q.expires) >= today());
-      return `<h1 class="h-screen">${t('qr_pick_title')}</h1><p class="muted">${t('qr_pick_body')}</p>
-        ${open.length ? `<div class="list">${open.map(q => `<button class="list-row" data-action="use-qr" data-id="${q.id}">${ms('qr_code_2')}<span>${t('qr_for', { n: esc(q.name), c: esc(S.clinics[q.clinic]?.name || '') })}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>` : `<div class="banner banner-note"><span class="icon">${ms('info')}</span><span>${t('qr_none')}</span></div>`}`;
-    } },
+    'qr-pick': { title: () => t('qr_pick_title'), back: 'welcome', html: () => `<h1 class="h-screen">${t('qr_pick_title')}</h1><p class="muted">${t('qr_code_body')}</p>
+        <form id="qrcode-form" class="stack" novalidate><div class="field"><label for="f-qrcode">${t('qr_code_label')}</label><input id="f-qrcode" class="input num" autocapitalize="characters" autocomplete="off" placeholder="NC-XXXXXXXXXX">${err('e-qrcode')}</div>
+        <button class="btn btn-primary btn-block" type="submit">${t('a_next')}</button></form>` },
+
+    'check-email': { bare: true, html: () => authShell(`<div class="stack"><header class="auth-head"><span class="share-ic">${ms('mark_email_unread')}</span><h1 class="h-screen">${t('ce_title')}</h1></header>
+        <p>${t('ce_body', { e: esc(S.draft?.email || '') })}</p><p class="small muted">${t('ce_hint')}</p>
+        <button class="btn btn-secondary btn-block" data-action="to-login" data-role="${S.authRole}">${t('w_login')}</button></div>`) },
 
     login: { bare: true, html: () => { const clin = S.authRole === 'clinician'; return authShell(`<form id="login-form" class="stack" novalidate>
         <header class="auth-head"><h1 class="h-screen">${clin ? 'Welcome back' : t('a_login_title')}</h1><p class="muted small">${clin ? 'Log in to see the mothers you follow up.' : t('a_login_sub')}</p></header>
@@ -270,8 +274,8 @@
         <p class="small center muted">${clin ? 'New here?' : t('a_new')} <a href="#" data-action="${clin ? 'to-csignup' : 'start-signup'}">${clin ? 'Create a care team account' : t('w_create')}</a></p></form>`); } },
 
     signup: { bare: true, html: () => {
-      const d = S.draft || (S.draft = { step: 1 }), total = d.qrId ? 4 : 3, q = d.qrId ? S.qrs.find(x => x.id === d.qrId) : null;
-      const clinicName = q ? (S.clinics[q.clinic]?.name || '') : '';
+      const d = (S.draft && typeof S.draft.step === 'number') ? S.draft : (S.draft = { step: 1 }), total = d.qrCode ? 4 : 3, q = d.qrCode ? { id: d.qrCode } : null;
+      const clinicName = d.clinicName || '';
       const bar = `<div class="steps-bar" aria-label="${t('a_step', { n: d.step, m: total })}">${Array.from({ length: total }, (_, i) => `<i class="${i < d.step ? 'on' : ''}"></i>`).join('')}<span>${t('a_step', { n: d.step, m: total })}</span></div>`;
       const back = d.step > 1 && d.step < 4 ? `<button type="button" class="link-back" data-action="step-back">${ms('arrow_back')}${t('a_back')}</button>` : '';
       const banner = q && d.step < 4 ? `<div class="banner banner-info"><span class="icon">${ms('qr_code_2')}</span><span>${t('qr_banner', { c: esc(clinicName) })}</span></div>` : '';
@@ -297,7 +301,7 @@
           <label class="agree"><input type="checkbox" id="f-consent"><span class="box" aria-hidden="true"></span><span>${t('c_consent')}</span></label>${err('e-consent')}
           <p class="small"><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a> · <a href="#" data-action="page" data-page="page-terms">${t('terms')}</a></p>
           <button class="btn btn-primary btn-block" type="submit">${t('s3_btn')}</button></form>`;
-      if (d.step === 4) { const doc = S.accounts.find(a => a.email === q?.by); body = `<div class="stack"><header class="auth-head"><span class="share-ic">${ms('local_hospital')}</span><h1 class="h-screen">${t('share_title')}</h1></header>
+      if (d.step === 4) { const doc = null; body = `<div class="stack"><header class="auth-head"><span class="share-ic">${ms('local_hospital')}</span><h1 class="h-screen">${t('share_title')}</h1></header>
           <p>${t('share_body', { d: esc(doc ? doc.name : 'Your care team'), c: esc(clinicName) })}</p>
           <div class="tile"><small>${t('share_sees')}</small><span>${ms('check')} ${t('share_s1')}</span><span>${ms('check')} ${t('share_s2')}</span><span>${ms('close')} ${t('share_not')}</span></div>
           <button class="btn btn-primary btn-block" data-action="share-clinic" data-yes="1">${t('share_yes')}</button>
@@ -370,7 +374,7 @@
     result: { title: () => t('add_result'), back: 'home', html: () => resultForm(false) },
 
     settings: { title: () => t('settings'), back: 'home', html: () => {
-      const m = M(), a = acct(), c = m.clinic && m.sharedAt ? S.clinics[m.clinic] : null;
+      const m = M(), a = acct(), c = m.clinic ? { name: m.clinic } : null;
       return `<div class="list">
           <button class="list-row" data-go="edit">${ms('edit')}<span>${t('s_edit')}</span><span class="chev" aria-hidden="true">›</span></button>
           <button class="list-row" data-go="pregnant">${ms('pregnant_woman')}<span>${t('s_pregnant')}</span><span class="chev" aria-hidden="true">›</span></button></div>
@@ -381,7 +385,6 @@
         <p class="small muted">${t('s_logged', { e: esc(a.email) })}</p>
         <button class="btn btn-secondary" data-action="signout">${t('s_logout')}</button>
         <button class="btn btn-danger" data-action="delete">${t('s_delete')}</button>
-        <button class="btn btn-ghost" data-action="reset">${t('s_reset')}</button>
         <p class="small muted"><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a> · <a href="#" data-action="page" data-page="page-terms">${t('terms')}</a></p>`;
     } },
 
@@ -412,20 +415,20 @@
         <p class="small center muted">Already have an account? <a href="#" data-action="to-login" data-role="clinician">Log in</a></p></form>`) },
 
     'c-home': { title: 'NextCheck Care Team', clin: true, html: () => {
-      const a = acct(), c = S.clinics[a.clinic], all = cohort().map(x => ({ ...x, st: statusOf(x) })), fl = S.cFilter || 'all', q = (S.cQuery || '').toLowerCase();
+      const a = acct(), c = { name: a.clinicName }, all = cohort().map(x => ({ ...x, st: statusOf(x) })), fl = S.cFilter || 'all', q = (S.cQuery || '').toLowerCase();
       const n = s => all.filter(x => x.st === s).length;
       const list = all.filter(x => (fl === 'all' || x.st === fl) && (!q || (x.name + ' ' + x.treatment).toLowerCase().includes(q)));
       return `<div class="page-head"><h1 class="h-screen">Mothers</h1><p class="muted">${esc(c?.name || '')} · clinic code <b class="num">${esc(a.clinic)}</b></p><p class="small muted">${esc(a.name)} · ${esc(a.staffRole || '')}${a.regNo ? ' · Reg. ' + esc(a.regNo) : ''}</p></div>
-        <div class="banner banner-info"><span class="icon">${ms('verified')}</span><span>Verified instantly in this prototype. The real product checks your registration before you can see mothers.</span></div>
-        <button class="btn btn-primary btn-block" data-go="c-qr">${ms('qr_code_2')}New discharge QR</button>
+        ${a.verified ? '' : `<div class="banner banner-note" role="status"><span class="icon">${ms('hourglass_top')}</span><span><b>Verification pending.</b> We check your registration number before you can see mothers or make QR codes. This usually takes a working day.</span></div>`}
+        ${a.verified ? `<button class="btn btn-primary btn-block" data-go="c-qr">${ms('qr_code_2')}New discharge QR</button>` : ''}
         ${n('overdue') ? `<div class="banner banner-error" role="alert"><span class="icon">${ms('priority_high')}</span><span>${n('overdue')} mothers are past their follow-up test date.</span><button class="btn btn-sm btn-error" data-action="c-filter" data-f="overdue">Show</button></div>` : ''}
         <div class="kpis"><div class="kpi"><small>Mothers</small><b class="num">${all.length}</b></div><div class="kpi"><small>Due now</small><b class="num">${n('due')}</b></div><div class="kpi"><small>Overdue</small><b class="num">${n('overdue')}</b></div></div>
         <section class="card stack">
           <div class="input-icon">${ms('search')}<input id="c-search" class="input" type="search" placeholder="Search by name or treatment" value="${esc(S.cQuery || '')}" aria-label="Search mothers"></div>
           <div class="chips" role="group" aria-label="Filter mothers">${[['all', 'All', all.length], ['due', 'Due now', n('due')], ['overdue', 'Overdue', n('overdue')], ['upcoming', 'Upcoming', n('upcoming')]].map(([k, l, cnt]) => `<button type="button" class="chip" aria-pressed="${fl === k}" data-action="c-filter" data-f="${k}">${l} (${cnt})</button>`).join('')}</div>
-          <div class="tlist">${list.length ? list.map(x => `<button class="trow" data-action="c-open" data-id="${esc(x.id)}"><span class="who"><b>${esc(x.name)}${x.real ? '' : ' <span class="tag tag-example">Example</span>'}</b><small>Baby ${babyAgeEn(x.birthDate)} · ${esc(x.treatment)}</small><small class="num">Next test ${fmtEn(dayOf(x))}</small></span>${cpill(x.st)}</button>`).join('') : '<p class="muted small">No mothers match.</p>'}</div>
+          <div class="tlist">${list.length ? list.map(x => `<button class="trow" data-action="c-open" data-id="${esc(x.id)}"><span class="who"><b>${esc(x.name)}</b><small>Baby ${babyAgeEn(x.birthDate)} · ${esc(x.treatment)}</small><small class="num">Next test ${fmtEn(dayOf(x))}</small></span>${cpill(x.st)}</button>`).join('') : '<p class="muted small">No mothers match.</p>'}</div>
         </section>
-        <p class="small muted center">Example mothers are made up. Real mothers appear once they link with your QR or clinic code and say yes to sharing.</p>`;
+        <p class="small muted center">Mothers appear here once they link with your QR or clinic code and say yes to sharing.</p>`;
     } },
 
     'c-record': { title: "Mother's record", back: 'c-home', clin: true, html: () => {
@@ -445,7 +448,7 @@
     'c-result': { title: 'Add a result', back: 'c-record', clin: true, html: () => resultForm(true) },
 
     'c-qr': { title: 'New discharge QR', back: 'c-home', clin: true, html: () => {
-      const a = acct(), open = S.qrs.filter(q => q.clinic === a.clinic && !q.usedBy && parse(q.expires) >= today());
+      const open = S.qrs;
       return `<form id="qr-form" class="stack" novalidate><h1 class="h-screen">New discharge QR</h1><p class="muted">Fill this in at discharge. The mother scans the code, signs up with these details filled in, and is asked whether to share with your clinic.</p>
         ${field('f-qname', "Mother's first name", 'text', 'off', 'person')}
         <div class="field"><span class="label-text">Baby's birth date</span><div id="qbirth-card" class="cal-picked"></div><div id="cal-qbirth" class="cal"></div><input type="hidden" id="f-qbirth" value="">${err('e-qbirth')}</div>
@@ -456,19 +459,20 @@
 
     'c-qr-show': { title: 'Discharge QR', back: 'c-home', clin: true, html: () => {
       const q = S.qrs.find(x => x.id === S.qrSel); if (!q) return '<p>Not found.</p>';
-      return `<div class="qr-box">${qrSvg(q.id)}<p class="num code-big">${q.id}</p><p><b>For ${esc(q.name)}</b> · baby born ${fmtEn(parse(q.birthDate))} · ${esc(q.treatment)}</p><p class="small muted">Works once · expires ${fmtEn(parse(q.expires))} · ${esc(S.clinics[q.clinic]?.name || '')}</p></div>
-        <p class="small muted center">Prototype picture, not scannable. In the real product the mother scans it with her phone camera.</p>
-        <button class="btn btn-primary btn-block" data-action="open-as-mother" data-id="${q.id}">${ms('smartphone')}Open as the mother (prototype)</button>
+      const link = `${location.origin}${location.pathname}?qr=${q.id}`;
+      return `<div class="qr-box">${window.NCQR ? window.NCQR(link) : qrSvg(q.id)}<p class="num code-big">${q.id}</p><p><b>For ${esc(q.name)}</b> · baby born ${fmtEn(parse(q.birthDate))} · ${esc(q.treatment)}</p><p class="small muted">Works once · expires ${fmtEn(parse(q.expires))} · ${esc(acct().clinicName || '')}</p></div>
+        <p class="small muted center">She scans this with her phone camera, or opens NextCheck and types the code under "I have a QR code from the hospital".</p>
+        <button class="btn btn-secondary btn-block" data-action="copy-link" data-link="${esc(link)}">${ms('link')}Copy sign-up link</button>
         <button class="btn btn-secondary btn-block" data-action="c-print">Print</button>
         <button class="btn btn-ghost btn-block" data-go="c-home">Done</button>`;
     } },
 
     'c-settings': { title: 'Care team settings', back: 'c-home', clin: true, html: () => {
-      const a = acct(), c = S.clinics[a.clinic], open = S.qrs.filter(q => q.clinic === a.clinic && !q.usedBy && parse(q.expires) >= today());
+      const a = acct(), c = { name: a.clinicName }, open = S.qrs;
       return `<section class="card stack">${secHead('Clinic code', esc(c?.name || ''), secIcon('local_hospital'))}<p class="num code-big">${esc(a.clinic)}</p><p class="small muted">Mothers who signed up themselves enter this code in Settings → My clinic to link with you.</p></section>
         ${qrList(open)}
         <section class="card stack">${secHead('Your account', '', secIcon('badge'))}<p>${esc(a.name)}<br><span class="small muted">${esc(a.staffRole || '')}${a.regNo ? ' · Reg. ' + esc(a.regNo) : ''} · ${esc(a.email)}</span></p></section>
-        <button class="btn btn-secondary" data-action="signout">Log out</button><button class="btn btn-ghost" data-action="reset">Reset prototype data</button>`;
+        <button class="btn btn-secondary" data-action="signout">Log out</button>`;
     } }
   };
   const babyAgeEn = b => { const d = diffDays(parse(b), today()); return d < 14 ? `${d} days` : d < 112 ? `${Math.floor(d / 7)} weeks` : `${Math.floor(d / 30.4)} months`; };
@@ -506,7 +510,8 @@
     top.hidden = !!sc.bare;
     top.innerHTML = `${back ? `<button class="icon-btn" data-go="${back}" aria-label="${sc.clin ? 'Back' : t('a_back')}">${ms('arrow_back')}</button>` : ''}<span class="title">${title}</span>
       ${sc.clin ? `<span class="top-right">${route === 'c-home' ? `<button class="icon-btn" data-go="c-settings" aria-label="Care team settings">${ms('settings')}</button>` : ''}<button class="icon-btn" data-action="signout" aria-label="Log out">${ms('logout')}</button></span>` : (SHELL.topRight ? `<span class="top-right">${SHELL.topRight(route)}</span>` : '')}`;
-    const view = document.getElementById('view'); view.innerHTML = sc.html();
+    const view = document.getElementById('view');
+    try { view.innerHTML = sc.html(); } catch (e) { DB.log(e, { action: 'render', screen: route }); view.innerHTML = `<div class="banner banner-error" role="alert"><span class="icon">${ms('error')}</span><span>${t('e_load')}</span></div>`; }
     const sub = document.getElementById('subnav'); const subHtml = (!sc.clin && SHELL.subnav) ? SHELL.subnav(route) : ''; sub.innerHTML = subHtml; sub.hidden = !subHtml;
     const nav = document.getElementById('bottomnav'); const navHtml = (!sc.clin && SHELL.bottomnav) ? SHELL.bottomnav(route) : ''; nav.innerHTML = navHtml; nav.hidden = !navHtml;
     document.body.dataset.route = route;
@@ -520,12 +525,22 @@
     v.querySelectorAll('select[data-lang]').forEach(s => s.onchange = () => { S.lang = s.value; save(); render(); });
     document.querySelectorAll('#topbar select[data-lang]').forEach(s => s.onchange = () => { S.lang = s.value; save(); render(); });
 
-    if (f('login-form')) f('login-form').onsubmit = e => {
-      e.preventDefault();
-      const email = f('f-lemail').value.trim(), pw = f('f-lpw').value, a = findAcct(email), clin = S.authRole === 'clinician';
-      if (!a || a.pw !== pw || (a.role === 'clinician') !== clin) return showErr('e-login', clin ? "That email and password don't match a care team account." : t('e_login'));
-      signIn(a); toast(clin ? `Welcome back, ${a.name}.` : t('welcome_back', { n: a.name }));
+    if (f('login-form')) f('login-form').onsubmit = async e => {
+      e.preventDefault(); showErr('e-login', '');
+      const email = f('f-lemail').value.trim().toLowerCase(), pw = f('f-lpw').value, clin = S.authRole === 'clinician';
+      const bad = () => showErr('e-login', clin ? "That email and password don't match a care team account." : t('e_login'));
+      if (!email || !pw) return bad();
+      busy(true);
+      try {
+        const r = await DB.signInPw(email, pw);
+        if (r.error) return /confirm/i.test(r.error.message) ? showErr('e-login', t('e_confirm')) : bad();
+        const res = await DB.load();
+        if (res.kind === 'new') return finishNewUser(r.data.user);
+        if ((res.kind === 'clinician') !== clin) { await DB.signOut(); return bad(); }
+        apply(res); go(clin ? 'c-home' : 'home'); toast(clin ? `Welcome back, ${res.acct.name}.` : t('welcome_back', { n: esc(res.acct.name) }));
+      } catch (err) { toast(t('e_load')); } finally { busy(false); }
     };
+    if (f('qrcode-form')) f('qrcode-form').onsubmit = e => { e.preventDefault(); openQr(f('f-qrcode').value); };
 
     if (f('s1-form')) f('s1-form').onsubmit = e => {
       e.preventDefault(); const d = S.draft;
@@ -536,7 +551,6 @@
       if (!d.google) {
         const email = f('f-semail').value.trim().toLowerCase(), pw = f('f-spw').value;
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ok = showErr('e-semail', t('e_email'));
-        else if (findAcct(email)) ok = showErr('e-semail', t('e_exists'));
         if (pw.length < 8) ok = showErr('e-spw', t('e_pw'));
         if (ok) { d.email = email; d.pw = pw; }
       }
@@ -558,6 +572,7 @@
     if (f('s3-form')) f('s3-form').onsubmit = e => {
       e.preventDefault(); showErr('e-consent', '');
       if (!f('f-consent').checked) return showErr('e-consent', t('e_consent'));
+      if (S.draft.qrCode) { S.draft.step = 4; save(); render(); return; }
       finishSignup();
     };
 
@@ -602,15 +617,23 @@
         else if (tdate.value && next.value <= tdate.value) ok = showErr('e-next', L('e_next_after', 'The next test must be after this one.'));
         if (!ok) return;
         const a = acct(), r = { testDate: tdate.value, doctorSaid: said, fasting: vals[0], twoHour: vals[1], note: f('f-note').value.trim(), nextTestDate: next.value };
-        if (doc) { r.addedBy = `${a.name} (${a.staffRole || 'Care team'})`; const target = S.m[S.cSel]; target.results.push(r); target.plannedDate = null; save(); go('c-record'); toast('Result added. It shows in her history.'); }
-        else { r.prescription = rx && rx.files[0] ? rx.files[0].name : ''; m.results.push(r); m.plannedDate = null; save(); go('home'); toast(t('result_saved')); }
+        const file = !doc && rx && rx.files[0] ? rx.files[0] : null;
+        if (file && file.size > 10 * 1024 * 1024) return toast(t('e_file'));
+        busy(true);
+        (async () => {
+          try {
+            if (doc) { r.addedBy = `${a.name} (${a.staffRole || 'Care team'})`; await DB.addResult(r, null, findMother(S.cSel)); await refresh('c-record'); toast('Result added. It shows in her history.'); }
+            else { await syncNow(); await DB.addResult(r, file, null); await refresh('home'); toast(t('result_saved')); }
+          } catch (err) { toast(doc ? 'Could not save. Check your connection and try again.' : t('e_save')); } finally { busy(false); }
+        })();
       };
     }
 
     if (f('link-form')) f('link-form').onsubmit = e => {
-      e.preventDefault(); const code = f('f-code').value.trim().toUpperCase(), c = S.clinics[code];
-      if (!c) return showErr('e-code', t('e_code'));
-      const m = M(); m.clinic = code; m.sharedAt = iso(today()); save(); render(); toast(t('linked', { c: c.name }));
+      e.preventDefault(); const code = f('f-code').value.trim().toUpperCase(); if (!code) return showErr('e-code', t('e_code'));
+      busy(true);
+      DB.linkClinic(code).then(async name => { if (!name) return showErr('e-code', t('e_code')); await refresh(); toast(t('linked', { c: esc(name) })); })
+        .catch(() => toast(t('e_save'))).finally(() => busy(false));
     };
     if (f('cal-ebirth')) birthCalendar(v, 'cal-ebirth', 'f-ebirth', 'ebirth-card', t('f_birth'));
     if (f('edit-form')) f('edit-form').onsubmit = e => {
@@ -627,7 +650,8 @@
       e.preventDefault(); const m = M(), b = f('f-nbirth').value;
       if (!b) return showErr('e-nbirth', t('e_birth'));
       if (b <= m.birthDate) return showErr('e-nbirth', t('e_newbirth'));
-      m.birthDate = b; m.paused = false; m.plannedDate = null; save(); go('home'); toast(t('plan_ready'));
+      busy(true);
+      DB.newPregnancy(b).then(() => refresh('home')).then(() => toast(t('plan_ready'))).catch(() => toast(t('e_save'))).finally(() => busy(false));
     };
 
     if (f('cs-form')) f('cs-form').onsubmit = e => {
@@ -636,18 +660,24 @@
       let ok = true;
       if (!name) ok = showErr('e-cname', 'Add your full name.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ok = showErr('e-cemail', 'Enter an email like name@hospital.org.');
-      else if (findAcct(email)) ok = showErr('e-cemail', 'An account with this email already exists. Log in instead.');
       if (!clinic) ok = showErr('e-cclinic', 'Add your clinic or hospital.');
       if ((role !== 'Counsellor' || reg) && !/^[A-Z0-9\/-]{4,20}$/.test(reg)) ok = showErr('e-creg', 'Add your registration number: 4 to 20 letters, numbers, / or -.');
       if (pw.length < 8) ok = showErr('e-cpw', 'Use at least 8 characters.');
       if (!ok) return;
-      const a = { email, pw, name, role: 'clinician', staffRole: role, regNo: reg, clinic: ensureClinic(clinic) };
-      S.accounts.push(a); signIn(a); toast(`Welcome, ${name}.`);
+      const meta = { nc_clinician: { name, clinic, staffRole: role, regNo: reg } };
+      busy(true);
+      DB.signUpPw(email, pw, meta).then(async r => {
+        if (r.error) return showErr('e-cemail', r.error.message === 'exists' ? 'An account with this email already exists. Log in instead.' : 'Could not create the account. Try again.');
+        if (r.session) { await DB.createClinician(meta.nc_clinician); await refresh('c-home'); return toast(`Welcome, ${name}.`); }
+        S.authRole = 'clinician'; S.draft = { step: 'email', email }; savePrefs(); go('check-email');
+      }).catch(() => toast('Could not create the account. Try again.')).finally(() => busy(false));
     };
     if (f('c-search')) f('c-search').oninput = e => { S.cQuery = e.target.value; const pos = e.target.selectionStart; render(); const s = document.getElementById('c-search'); s.focus(); s.setSelectionRange(pos, pos); };
     if (f('cnote-form')) f('cnote-form').onsubmit = e => {
       e.preventDefault(); const text = f('f-cnote').value.trim(); if (!text) return showErr('e-cnote', 'Write a note first.');
-      const a = acct(); (S.notes[S.cSel] = S.notes[S.cSel] || []).push({ text, by: `${a.name} (${a.staffRole || 'Care team'})`, at: iso(today()) }); save(); render(); toast('Care note saved.');
+      const a = acct(); busy(true);
+      DB.addNote(S.cSel, text, `${a.name} (${a.staffRole || 'Care team'})`).then(() => refresh('c-record')).then(() => toast('Care note saved.'))
+        .catch(() => toast('Could not save the note. Try again.')).finally(() => busy(false));
     };
     if (f('cal-qbirth')) { const t0 = today(); calendar(f('cal-qbirth'), f('f-qbirth'), { min: addDays(t0, -60), max: t0, start: t0, sug: '', vax: '', pickLabel: 'Birth date',
       onPick: sel => { f('qbirth-card').innerHTML = sel ? `<span class="ic" aria-hidden="true">${sel.getDate()}</span><span><small>Baby's birth date</small><b>${fmtEn(sel)}</b></span>` : `<span class="ic empty" aria-hidden="true">${ms('calendar_month')}</span><span><small>Baby's birth date</small><b>Choose a date</b></span>`; } }); }
@@ -659,9 +689,9 @@
       if (!b) ok = showErr('e-qbirth', "Add the baby's birth date.");
       if (!tr) ok = showErr('e-qtreat', 'Choose one.');
       if (!ok) return;
-      const a = acct(); let id; do { id = 'NC-' + Math.random().toString(36).slice(2, 8).toUpperCase(); } while (S.qrs.some(q => q.id === id));
-      S.qrs.push({ id, clinic: a.clinic, by: a.email, name, birthDate: b, treatment: tr, created: iso(today()), expires: iso(addDays(today(), 30)), usedBy: null });
-      S.qrSel = id; save(); go('c-qr-show'); toast('QR code ready.');
+      busy(true);
+      DB.createQr(name, b, tr).then(async code => { S.qrs = await DB.loadQrs(); S.qrSel = code; go('c-qr-show'); toast('QR code ready.'); })
+        .catch(() => toast('Could not make the QR code. Try again.')).finally(() => busy(false));
     };
   }
 
@@ -673,35 +703,33 @@
     'auth-role': a => { S.authRole = a.dataset.role; save(); render(); },
     page: a => { S.lastRoute = route; go(a.dataset.page); },
     eye: a => { const i = document.getElementById(a.dataset.for), show = i.type === 'password'; i.type = show ? 'text' : 'password'; a.querySelector('.ms').textContent = show ? 'visibility_off' : 'visibility'; },
-    forgot: () => toast(S.authRole === 'clinician' ? 'Prototype: the real app emails you a reset link.' : t('a_forgot_toast')),
-    google: () => googlePicker(),
-    sso: () => { const email = 'dr.demo@hospital.example'; let a = findAcct(email);
-      if (!a) { a = { email, pw: 'sso', name: 'Dr. Meera Iyer', role: 'clinician', staffRole: 'Doctor', regNo: 'DEMO-12345', clinic: ensureClinic("City Women's Hospital, Hyderabad") }; S.accounts.push(a); }
-      signIn(a); toast(`Welcome, ${a.name}.`); },
+    forgot: async () => { const i = document.getElementById('f-lemail'), email = (i?.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { i?.focus(); return showErr('e-login', S.authRole === 'clinician' ? 'Type your email above first.' : t('e_email_first')); }
+      await DB.resetPw(email); toast(S.authRole === 'clinician' ? 'If that email has an account, a reset link is on its way.' : t('reset_sent')); },
+    google: () => googleSignIn(),
+    sso: () => toast('Hospital login is not available yet. Use your email and password.'),
     'step-back': () => { S.draft.step = Math.max(1, S.draft.step - 1); save(); render(); },
-    'use-qr': a => { const q = S.qrs.find(x => x.id === a.dataset.id); startSignup({ qrId: q.id, name: q.name, birth: q.birthDate, treat: q.treatment, hosp: S.clinics[q.clinic]?.name || '' }); },
-    'share-clinic': a => { const d = S.draft, q = S.qrs.find(x => x.id === d.qrId), m = M();
-      if (a.dataset.yes) { m.clinic = q.clinic; m.sharedAt = iso(today()); }
-      S.draft = null; save(); go('home'); toast(a.dataset.yes ? t('linked', { c: S.clinics[q.clinic].name }) : t('plan_ready')); },
-    'share-wa': () => { const m = M(); m.toldFamily = true; save(); toast(t('proto_wa')); if (!window.NC_ARTIFACT) window.open('https://wa.me/?text=' + encodeURIComponent(waText()), '_blank', 'noopener'); if (SHELL.onShare) SHELL.onShare(); else render(); },
+    'share-clinic': a => { S.draft.share = !!a.dataset.yes; save(); finishSignup(); },
+    'share-wa': () => { const m = M(); m.toldFamily = true; window.open('https://wa.me/?text=' + encodeURIComponent(waText()), '_blank', 'noopener'); if (SHELL.onShare) SHELL.onShare(); else render(); },
     // Get ready has no back arrow: Next goes to Pick a test day until one is picked, then to her home screen.
     'prep-next': () => { const m = M(); go(m.plannedDate && parse(m.plannedDate) >= today() ? 'home' : 'pick'); },
-    'add-cal': () => toast(t('cal_proto', { d: fmt(dayOf(M())) })),
+    'add-cal': () => { const m = M(), lr = lastOf(m); downloadIcs(dayOf(m), !!(lr && lr.doctorSaid === 'Normal')); toast(t('cal_done', { d: fmt(dayOf(m)) })); },
     'bag-add': a => { const m = M(); m.bag = [...(m.bag || []), a.dataset.item]; save(); render(); },
     'bag-custom': () => { const i = document.getElementById('f-other'), x = i.value.trim(); if (!x) { i.focus(); return; } const m = M(); m.bag = [...(m.bag || []), x]; save(); render(); },
     'bag-rm': a => { const m = M(); m.bag = (m.bag || []).filter((_, i) => i !== Number(a.dataset.i)); save(); render(); },
-    'stop-share': () => { const c = S.clinics[M().clinic]; confirmSheet(t('stop_title', { c: esc(c.name) }), t('stop_body'), t('s_stop'), true, () => { const m = M(); m.clinic = null; m.sharedAt = null; save(); render(); toast(t('stopped')); }); },
+    'stop-share': () => confirmSheet(t('stop_title', { c: esc(M().clinic || '') }), t('stop_body'), t('s_stop'), true, () => { busy(true);
+      DB.stopShare().then(() => refresh()).then(() => toast(t('stopped'))).catch(() => toast(t('e_save'))).finally(() => busy(false)); }),
     pause: () => { const m = M(); m.paused = true; m.plannedDate = null; save(); go('home'); toast(t('paused_msg')); },
-    signout: () => { S.cur = null; S.draft = null; save(); go('welcome'); toast(S.lang === 'hi' ? t('logged_out') : 'You are logged out.'); },
-    delete: () => confirmSheet(t('del_title'), t('del_body'), t('del_btn'), true, () => { const e = S.cur; delete S.m[e]; S.accounts = S.accounts.filter(a => a.email !== e); delete S.notes[e]; S.cur = null; save(); go('welcome'); toast(t('deleted')); }),
-    reset: () => confirmSheet(t('reset_title'), t('reset_body'), t('reset_btn'), true, () => { S = fresh(S.lang); save(); go('welcome'); }),
+    signout: async () => { const hi = S.lang === 'hi'; await syncNow(); await DB.signOut(); apply({ kind: 'none' }); go('welcome'); toast(hi ? t('logged_out') : 'You are logged out.'); },
+    delete: () => confirmSheet(t('del_title'), t('del_body'), t('del_btn'), true, () => { busy(true);
+      DB.deleteMe().then(() => { apply({ kind: 'none' }); go('welcome'); toast(t('deleted')); }).catch(() => toast(t('e_save'))).finally(() => busy(false)); }),
     'c-filter': a => { S.cFilter = a.dataset.f; save(); render(); },
     'c-open': a => { S.cSel = a.dataset.id; save(); go('c-record'); },
-    'c-remind': () => toast('Prototype: the real app sends her a reminder by SMS or WhatsApp in her language.'),
-    'c-print': () => toast('Prototype: the real app prints the QR on the discharge sheet.'),
-    'qr-show': a => { S.qrSel = a.dataset.id; save(); go('c-qr-show'); },
-    'qr-cancel': a => { S.qrs = S.qrs.filter(q => q.id !== a.dataset.id); save(); render(); toast('QR code cancelled.'); },
-    'open-as-mother': a => { const q = S.qrs.find(x => x.id === a.dataset.id); S.cur = null; save(); startSignup({ qrId: q.id, name: q.name, birth: q.birthDate, treat: q.treatment, hosp: S.clinics[q.clinic]?.name || '' }); toast('Now you are the mother, signing up from the QR.'); }
+    'c-remind': () => toast('Reminders by SMS or WhatsApp are not switched on yet. Call her for now.'),
+    'c-print': () => window.print(),
+    'qr-show': a => { S.qrSel = a.dataset.id; go('c-qr-show'); },
+    'qr-cancel': a => { busy(true); DB.cancelQr(a.dataset.id).then(async () => { S.qrs = await DB.loadQrs(); render(); toast('QR code cancelled.'); }).catch(() => toast('Could not cancel. Try again.')).finally(() => busy(false)); },
+    'copy-link': a => { navigator.clipboard?.writeText(a.dataset.link).then(() => toast('Sign-up link copied.'), () => toast(a.dataset.link)); }
   };
   document.addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go); return; }
@@ -710,9 +738,43 @@
     if (fn) { e.preventDefault(); fn(a); }
   });
 
+  /* ---------- QR arrival ---------- */
+  async function openQr(raw) {
+    const code = String(raw || '').trim().toUpperCase();
+    if (!/^NC-[0-9A-F]{10}$/.test(code)) return showErr('e-qrcode', t('qr_bad'));
+    busy(true);
+    try {
+      const q = await DB.readQr(code);
+      if (!q) { go('qr-pick'); return setTimeout(() => showErr('e-qrcode', t('qr_used')), 0); }
+      startSignup({ qrCode: code, clinicName: q.clinic_name, name: q.mother_first_name, birth: q.baby_birth_date, treat: q.gdm_treatment, hosp: q.clinic_name });
+    } catch (e) { toast(t('e_load')); } finally { busy(false); }
+  }
+
+  /* ---------- Start ---------- */
+  async function boot() {
+    const qr = new URLSearchParams(location.search).get('qr');
+    if (qr || /[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname);
+    route = 'loading'; render();
+    try {
+      const res = await DB.load();
+      if (res.kind === 'new') { const s = await DB.session(); return finishNewUser(s.user); }
+      apply(res);
+      if (res.kind === 'none' && qr) return openQr(qr);
+      if (res.kind === 'none' && S.draft && S.draft.step === 'email') return go('check-email');
+      if (res.kind === 'none' && S.draft && typeof S.draft.step === 'number' && !S.draft.google) return go('signup');
+      go(homeFor());
+    } catch (e) { route = 'welcome'; render(); toast(t('e_load')); }
+  }
+  screens.loading = { bare: true, html: () => `<div class="st-loading" role="status"><span class="spinner" aria-hidden="true"></span><p class="muted">${t('loading')}</p></div>` };
+  DB.onAuth(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<form id="np-form" class="stack" novalidate><h2 class="h-card">${t('np_title')}</h2>
+      <div class="field"><label for="f-np">${t('f_pw')}</label><input id="f-np" class="input" type="password" autocomplete="new-password"><span class="hint">${t('f_pw_hint')}</span>${err('e-np')}</div>
+      <button class="btn btn-primary btn-block" type="submit">${t('save')}</button></form>`, ov => { ov.querySelector('#np-form').onsubmit = async e => { e.preventDefault();
+        const pw = ov.querySelector('#f-np').value; if (pw.length < 8) return showErr('e-np', t('e_pw'));
+        const r = await DB.setPw(pw); if (r.error) return showErr('e-np', t('e_save')); closeSheet(); toast(t('np_done')); }; }), 300); });
+
   /* ---------- Public ---------- */
   window.NC = {
-    start(shell) { SHELL = shell; KEY = shell.key; load(); route = homeFor(); render(); },
+    start(shell) { SHELL = shell; KEY = shell.key; load(); boot(); },
     go, render, save, t, esc, fmt, fmtShort, fmtLong, parse, iso, today, addDays, diffDays,
     get S() { return S; }, M, acct, ms, stat, secHead, secIcon, pill, greet, babyAge, treatWord, saidWord,
     dayOf, dueOf, statusOf, lastOf, firstOf, vaxOf, prepDone, PREP, waShareBtn, langSelect, sheet, closeSheet, toast, LOGO

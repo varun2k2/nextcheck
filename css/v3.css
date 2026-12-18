@@ -100,3 +100,12 @@ html[lang="hi"] .h-screen, html[lang="hi"] .h-display { line-height: 1.35; }
 .c-body p { margin: 0; }
 .c-body .btn { justify-self: start; }
 .c-step.done h2 { color: var(--ink-muted); }
+
+/* Real app: loading and busy states */
+.st-loading { min-height: 60vh; display: grid; place-items: center; align-content: center; gap: 16px; text-align: center; }
+.spinner { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--color-border, #cfe3e4); border-top-color: var(--color-primary, #004549); animation: nc-spin .8s linear infinite; }
+@keyframes nc-spin { to { transform: rotate(360deg); } }
+body.is-busy { cursor: progress; }
+body.is-busy .btn, body.is-busy button[type=submit] { pointer-events: none; opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+@media print { .topbar, .bottomnav, .btn, #subnav { display: none !important; } .qr-box { break-inside: avoid; } }
