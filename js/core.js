@@ -470,7 +470,7 @@
           ${rs.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Doctor said</th><th>Fasting</th><th>2-hour</th><th>Added by</th></tr></thead><tbody>${rs.map(r => `<tr><td class="num">${fmtEn(parse(r.testDate))}</td><td>${esc(r.doctorSaid)}</td><td class="num">${esc(r.fasting || '–')}</td><td class="num">${esc(r.twoHour || '–')}</td><td>${esc(r.addedBy || 'Mother')}</td></tr>`).join('')}</tbody></table></div><p class="small muted">mg/dL, as written on the report. Never coloured or graded.</p>` : '<p class="muted small">No tests recorded yet.</p>'}</section>
         <section class="card stack">${secHead('Care notes', '', secIcon('edit_note'))}
           ${notes.length ? notes.slice().reverse().map(nn => `<article class="act-card"><p>${esc(nn.text)}</p><p class="small muted">${esc(nn.by)} · ${fmtEn(parse(nn.at))}</p></article>`).join('') : '<p class="muted small">No notes yet.</p>'}
-          ${x.real ? `<form id="cnote-form" class="stack" novalidate><div class="field"><label for="f-cnote">Add a care note</label><textarea id="f-cnote" class="input" placeholder="For example: called, test booked at the 10-week vaccine visit"></textarea><span class="hint">Saved under your name. The mother does not see care notes.</span>${err('e-cnote')}</div><div class="row"><button class="btn btn-primary" type="submit">Save note</button><button class="btn btn-secondary" type="button" data-action="c-remind">Send reminder</button></div></form>` : ''}</section>`;
+          ${x.real ? `<form id="cnote-form" class="stack" novalidate><div class="field"><label for="f-cnote">Add a care note</label><textarea id="f-cnote" class="input" placeholder="For example: called, test booked at the 10-week vaccine visit"></textarea><span class="hint">Saved under your name. The mother does not see care notes.</span>${err('e-cnote')}</div><div class="row"><button class="btn btn-primary" type="submit">Save note</button></div></form>` : ''}</section>`;
     } },
 
     'c-result': { title: 'Add a result', back: 'c-record', clin: true, html: () => resultForm(true) },
@@ -565,7 +565,7 @@
       const email = f('f-lemail').value.trim().toLowerCase(), pw = f('f-lpw').value, clin = S.authRole === 'clinician';
       const bad = () => showErr('e-login', clin ? "That email and password don't match a care team account." : t('e_login'));
       if (!email || !pw) return bad();
-      busy(true);
+      busy(true); loginBusy = true;
       try {
         const r = await DB.signInPw(email, pw);
         if (r.error) return /confirm/i.test(r.error.message) ? showErr('e-login', t('e_confirm')) : bad();
@@ -573,7 +573,7 @@
         if (res.kind === 'new') return finishNewUser(r.data.user);
         if ((res.kind === 'clinician') !== clin) { await DB.signOut(); return bad(); }
         apply(res); go(clin ? 'c-home' : 'home'); toast(clin ? `Welcome back, ${res.acct.name}.` : t('welcome_back', { n: esc(res.acct.name) }));
-      } catch (err) { toast(t('e_load')); } finally { busy(false); }
+      } catch (err) { toast(t('e_load')); } finally { busy(false); loginBusy = false; }
     };
     if (f('qrcode-form')) f('qrcode-form').onsubmit = e => { e.preventDefault(); openQr(f('f-qrcode').value); };
 
@@ -809,7 +809,13 @@
     } catch (e) { clean(); route = 'welcome'; render(); toast(t('e_load')); }
   }
   screens.loading = { bare: true, html: () => `<div class="st-loading" role="status"><span class="spinner" aria-hidden="true"></span><p class="muted">${t('loading')}</p></div>` };
-  DB.onAuth(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<form id="np-form" class="stack" novalidate><h2 class="h-card">${t('np_title')}</h2>
+  // She logged in from another tab while this one still shows Log in: open her home screen instead of staying on Log in.
+  let loginBusy = false;
+  async function otherTabSignIn() {
+    if (route !== 'login' || loginBusy) return;
+    try { const res = await DB.load(); if (route === 'login' && (res.kind === 'mother' || res.kind === 'clinician')) { apply(res); go(res.kind === 'clinician' ? 'c-home' : 'home'); } } catch (e) { /* stay on Log in */ }
+  }
+  DB.onAuth(ev => { if (ev === 'SIGNED_IN') return otherTabSignIn(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<form id="np-form" class="stack" novalidate><h2 class="h-card">${t('np_title')}</h2>
       <div class="field"><label for="f-np">${t('f_pw')}</label><input id="f-np" class="input" type="password" autocomplete="new-password"><span class="hint">${t('f_pw_hint')}</span>${err('e-np')}</div>
       <button class="btn btn-primary btn-block" type="submit">${t('save')}</button></form>`, ov => { ov.querySelector('#np-form').onsubmit = async e => { e.preventDefault();
         const pw = ov.querySelector('#f-np').value; if (pw.length < 8) return showErr('e-np', t('e_pw'));

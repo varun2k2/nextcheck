@@ -193,6 +193,10 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   p.set('#f-lpw', 'longpassword'); await p.submit('#login-form'); await wait(60);
   ok(p.route() === 'home', 'right password opens Today');
   p.w.NC.go('settings'); await wait(); await p.click('[data-action="signout"]'); await wait(60);
+  await p.click('[data-action="to-login"][data-role="mother"]'); ok(p.route() === 'login', 'back on the log-in screen, signed out');
+  db.st.session = 'priya@example.com'; db.st.authCb('SIGNED_IN', {}); await wait(120);   // she logs in from another tab
+  ok(p.route() === 'home', 'log-in done in another tab: this tab opens Today without a reload');
+  p.w.NC.go('settings'); await wait(); await p.click('[data-action="signout"]'); await wait(60);
 
   // 8. Care team: sign up, confirm, verification pending
   await p.click('[data-action="to-login"][data-role="clinician"]'); await p.click('[data-action="to-csignup"]');
@@ -246,6 +250,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   p.$('input[name=said][value="A little high"]').checked = true; p.$('input[name=said][value="A little high"]').dispatchEvent(new p.w.Event('change'));
   await p.click('#t-next'); await pickDay(p, '#cal-next', 5); await p.submit('#res-form'); await wait(80);
   ok(db.st.results.some(r => r.mother === anita && /Meera/.test(r.addedBy)), 'care team result saved with "Added by"');
+  ok(!p.$('[data-action="c-remind"]') && !/Send reminder/.test(p.txt()), 'Care team record has no "Send reminder" button (reminders are not switched on)');
   p.set('#f-cnote', 'Called, booked'); await p.submit('#cnote-form'); await wait(60);
   ok(db.st.notes.length === 1 && /Called, booked/.test(p.txt()), 'care note saved and shown');
   await p.click('[data-action="signout"]'); await wait(60);
