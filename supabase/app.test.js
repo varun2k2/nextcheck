@@ -169,6 +169,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   // Reminders are not switched on: no fake "Sent" list, no promises on Pick a day or the Today tile
   p.w.NC.go('plan'); await wait(); ok(!/Reminders|Sent/.test(p.txt()), 'Test plan has no Reminders card and no "Sent"');
   p.w.NC.go('pick'); await wait(); ok(!/Reminders follow/.test(p.txt()), 'Pick a test day makes no reminder promise');
+  ok(/Choose a date/.test(p.$('#pick-card').textContent), 'Pick a test day: the empty card tells her to choose a day, not a blank box');
   p.w.NC.go('home'); await wait(); ok(!/reminders/i.test(p.$('[data-go="plan"]').textContent), 'Today Test plan tile makes no reminder promise');
   // An overdue test reads the same everywhere
   { const NC = p.w.NC, m = NC.M(), keep = { b: m.birthDate, r: m.results, d: m.plannedDate };

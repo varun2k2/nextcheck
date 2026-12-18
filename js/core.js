@@ -43,6 +43,7 @@
   const loc = () => S.lang === 'hi' ? 'hi-IN' : 'en-IN';
   const fmt = d => d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' });
   const fmtShort = d => d.toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
+  const pickEmpty = () => `<span class="ic empty" aria-hidden="true">${ms('calendar_month')}</span><span><small>${t('your_day')}</small><b>${t('f_choose')}</b><span class="small muted">${t('f_tap_cal')}</span></span>`;
   const fmtMid = d => d.getFullYear() === today().getFullYear() ? fmtShort(d) : fmt(d);   // wide cards: add the year only when it is not this year
   const fmtLong = d => d.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === today().getFullYear() ? undefined : 'numeric' });
   const fmtEn = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -393,7 +394,7 @@
       const sug = m.plannedDate && parse(m.plannedDate) >= t0 ? m.plannedDate : '';   // nothing is chosen for her; the calendar still marks the guideline day
       return `<form id="pick-form" class="stack" novalidate><h1 class="h-screen">${t('pick_title')}</h1>
         ${nv ? `<div class="banner banner-helper"><span class="icon">${ms('vaccines')}</span><span>${t('vax_banner', { w: nv.weeks, d: fmt(nv.date) })}<br><button type="button" class="btn btn-secondary btn-sm vax-pick" id="pick-vax" data-day="${iso(nv.date)}">${t('pick_vax', { d: fmtShort(nv.date) })}</button></span></div>` : ''}
-        <div id="pick-card" class="cal-picked" aria-live="polite"></div><div id="cal-pick" class="cal" role="group" aria-label="${t('your_day')}"></div>
+        <div id="pick-card" class="cal-picked" aria-live="polite">${sug ? '' : pickEmpty()}</div><div id="cal-pick" class="cal" role="group" aria-label="${t('your_day')}"></div>
         <input type="hidden" id="f-plan" value="${sug}"><p class="hint">${t('morning_hint')}</p>${err('e-plan')}
         <button class="btn btn-primary btn-block" type="submit" id="plan-save">${t('save_day')}</button></form>
         ${m.plannedDate ? `<section class="card stack">${secHead(t('next_steps'), '', secIcon('task_alt'))}<button class="btn btn-secondary" data-action="add-cal">${ms('event')}${t('add_cal')}</button>${waShareBtn('btn btn-secondary')}<a class="btn btn-ghost" href="${MAPS}" target="_blank" rel="noopener">${t('labs')}</a></section>` : ''}`;
@@ -512,7 +513,7 @@
     return `<form id="res-form" class="stack" novalidate><h1 class="h-screen">${L('res_title', doc ? `Add a result for ${esc(findMother(S.cSel)?.name || '')}` : '')}</h1>
       <div class="field"><button type="button" class="cal-picked date-toggle" id="t-tdate" aria-expanded="false"></button><div id="cal-tdate" class="cal" hidden></div><input type="hidden" id="f-tdate" value="${iso(today())}">${err('e-tdate')}</div>
       ${doc ? '' : `<div class="field"><label class="cal-picked date-toggle rx-card" for="f-rx"><span class="ic empty" id="rx-ic" aria-hidden="true">${ms('description')}</span><span><small>${t('rx')}</small><b id="rx-name">${t('rx_up')}</b></span><span class="chg" id="rx-chg">${t('upload')}</span></label><input type="file" id="f-rx" class="rx-input" accept="image/*,application/pdf"></div>`}
-      <fieldset class="choices answer-grid"><legend>${L('said_label', 'The doctor said her sugar is…')}</legend>${SAID.map(([v, k, sh]) => `<label class="choice"><input type="radio" name="said" value="${v}"><span>${ms(sh)}${doc ? v : t(k)}</span></label>`).join('')}</fieldset>${err('e-said')}
+      <fieldset class="choices answer-grid"><legend>${L('said_label', 'The doctor said her sugar is…')}</legend>${SAID.map(([v, k, sh]) => `<label class="choice"><input type="radio" name="said" value="${v}"><span><i class="ms" aria-hidden="true">${sh}</i>${doc ? v : t(k)}</span></label>`).join('')}</fieldset>${err('e-said')}
       <details class="card"><summary style="cursor:pointer;font-weight:600">${L('nums', 'Add the numbers from the report (optional)')}</summary><div class="stack" style="margin-top:12px">
         <div class="field"><label for="f-fast">${L('fasting', 'Fasting value (mg/dL)')}</label><input id="f-fast" class="input" inputmode="numeric"></div>
         <div class="field"><label for="f-2h">${L('twoh', '2-hour value (mg/dL)')}</label><input id="f-2h" class="input" inputmode="numeric"></div>${err('e-vals')}
@@ -621,7 +622,7 @@
     if (f('cal-pick')) {
       const m = M(), t0 = today(), saveBtn = f('plan-save'), nv = vaxOf(m), due = dueOf(m);
       const cal = calendar(f('cal-pick'), f('f-plan'), { min: t0, max: addYears(t0, 1), sug: due >= t0 ? iso(due) : '', vax: nv ? iso(nv.date) : '', pickLabel: t('your_day'),
-        onPick: sel => { f('pick-card').innerHTML = sel ? `<span class="ic" aria-hidden="true">${sel.getDate()}</span><span><small>${t('your_day')}</small><b>${fmtLong(sel)}</b></span>` : ''; saveBtn.textContent = sel ? t('save_d', { d: fmtShort(sel) }) : t('save_day'); } });
+        onPick: sel => { f('pick-card').innerHTML = sel ? `<span class="ic" aria-hidden="true">${sel.getDate()}</span><span><small>${t('your_day')}</small><b>${fmtLong(sel)}</b></span>` : pickEmpty(); saveBtn.textContent = sel ? t('save_d', { d: fmtShort(sel) }) : t('save_day'); } });
       if (f('pick-vax')) f('pick-vax').onclick = () => { cal.set(f('pick-vax').dataset.day); toast(t('picked_vax')); };
       f('pick-form').onsubmit = e => { e.preventDefault(); const d = f('f-plan').value; if (!d) return showErr('e-plan', t('e_plan')); M().plannedDate = d; save(); render(); toast(t('planned_for', { d: fmt(parse(d)) })); };
     }
