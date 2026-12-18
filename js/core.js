@@ -460,7 +460,7 @@
     'c-qr-show': { title: 'Discharge QR', back: 'c-home', clin: true, html: () => {
       const q = S.qrs.find(x => x.id === S.qrSel); if (!q) return '<p>Not found.</p>';
       const link = `${location.origin}${location.pathname}?qr=${q.id}`;
-      return `<div class="qr-box">${window.NCQR ? window.NCQR(link) : qrSvg(q.id)}<p class="num code-big">${q.id}</p><p><b>For ${esc(q.name)}</b> · baby born ${fmtEn(parse(q.birthDate))} · ${esc(q.treatment)}</p><p class="small muted">Works once · expires ${fmtEn(parse(q.expires))} · ${esc(acct().clinicName || '')}</p></div>
+      return `<div class="qr-box">${(window.NCQR && window.NCQR(link)) || qrSvg(q.id)}<p class="num code-big">${q.id}</p><p><b>For ${esc(q.name)}</b> · baby born ${fmtEn(parse(q.birthDate))} · ${esc(q.treatment)}</p><p class="small muted">Works once · expires ${fmtEn(parse(q.expires))} · ${esc(acct().clinicName || '')}</p></div>
         <p class="small muted center">She scans this with her phone camera, or opens NextCheck and types the code under "I have a QR code from the hospital".</p>
         <button class="btn btn-secondary btn-block" data-action="copy-link" data-link="${esc(link)}">${ms('link')}Copy sign-up link</button>
         <button class="btn btn-secondary btn-block" data-action="c-print">Print</button>
