@@ -48,7 +48,7 @@
   const fmtEn = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   const TREAT = [['Diet', 'tr_diet'], ['Tablets', 'tr_tab'], ['Insulin', 'tr_ins'], ['Not sure', 'tr_ns']];
   const treatWord = v => { const x = TREAT.find(p => p[0] === v); return x ? t(x[1]) : esc(v || ''); };
-  const SAID = [['Normal', 'r_normal', 's1'], ['A little high', 'r_little', 's2'], ['Diabetes', 'r_diab', 's3'], ['Something else', 'r_other', 's4']];
+  const SAID = [['Normal', 'r_normal', 'check_circle'], ['A little high', 'r_little', 'trending_up'], ['Diabetes', 'r_diab', 'water_drop'], ['Something else', 'r_other', 'help']];
   const saidWord = v => { const x = SAID.find(p => p[0] === v); return x ? t(x[1]) : esc(v || ''); };
 
   /* ---------- Test rules (India 2018 guideline: OGTT 6 weeks after birth, then yearly) ---------- */
@@ -390,7 +390,7 @@
 
     pick: { title: () => t('pick_day'), back: 'home', html: () => {
       const m = M(), due = dueOf(m), nv = vaxOf(m), t0 = today();
-      const sug = m.plannedDate || iso(due > t0 ? due : nv ? nv.date : t0);
+      const sug = m.plannedDate && parse(m.plannedDate) >= t0 ? m.plannedDate : '';   // nothing is chosen for her; the calendar still marks the guideline day
       return `<form id="pick-form" class="stack" novalidate><h1 class="h-screen">${t('pick_title')}</h1>
         ${nv ? `<div class="banner banner-helper"><span class="icon">${ms('vaccines')}</span><span>${t('vax_banner', { w: nv.weeks, d: fmt(nv.date) })}<br><button type="button" class="btn btn-secondary btn-sm vax-pick" id="pick-vax" data-day="${iso(nv.date)}">${t('pick_vax', { d: fmtShort(nv.date) })}</button></span></div>` : ''}
         <div id="pick-card" class="cal-picked" aria-live="polite"></div><div id="cal-pick" class="cal" role="group" aria-label="${t('your_day')}"></div>
@@ -512,7 +512,7 @@
     return `<form id="res-form" class="stack" novalidate><h1 class="h-screen">${L('res_title', doc ? `Add a result for ${esc(findMother(S.cSel)?.name || '')}` : '')}</h1>
       <div class="field"><button type="button" class="cal-picked date-toggle" id="t-tdate" aria-expanded="false"></button><div id="cal-tdate" class="cal" hidden></div><input type="hidden" id="f-tdate" value="${iso(today())}">${err('e-tdate')}</div>
       ${doc ? '' : `<div class="field"><label class="cal-picked date-toggle rx-card" for="f-rx"><span class="ic empty" id="rx-ic" aria-hidden="true">${ms('description')}</span><span><small>${t('rx')}</small><b id="rx-name">${t('rx_up')}</b></span><span class="chg" id="rx-chg">${t('upload')}</span></label><input type="file" id="f-rx" class="rx-input" accept="image/*,application/pdf"></div>`}
-      <fieldset class="choices answer-grid"><legend>${L('said_label', 'The doctor said her sugar is…')}</legend>${SAID.map(([v, k, sh]) => `<label class="choice"><input type="radio" name="said" value="${v}"><span><i class="shp ${sh}" aria-hidden="true"></i>${doc ? v : t(k)}</span></label>`).join('')}</fieldset>${err('e-said')}
+      <fieldset class="choices answer-grid"><legend>${L('said_label', 'The doctor said her sugar is…')}</legend>${SAID.map(([v, k, sh]) => `<label class="choice"><input type="radio" name="said" value="${v}"><span>${ms(sh)}${doc ? v : t(k)}</span></label>`).join('')}</fieldset>${err('e-said')}
       <details class="card"><summary style="cursor:pointer;font-weight:600">${L('nums', 'Add the numbers from the report (optional)')}</summary><div class="stack" style="margin-top:12px">
         <div class="field"><label for="f-fast">${L('fasting', 'Fasting value (mg/dL)')}</label><input id="f-fast" class="input" inputmode="numeric"></div>
         <div class="field"><label for="f-2h">${L('twoh', '2-hour value (mg/dL)')}</label><input id="f-2h" class="input" inputmode="numeric"></div>${err('e-vals')}

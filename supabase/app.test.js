@@ -143,7 +143,9 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   ok(db.st.profiles[db.st.users['priya@example.com'].id]?.role === 'mother', 'profile row created in the database');
 
   // 4. Pick a test day, calendar file, WhatsApp, questions, get ready → saved to the database
-  await p.click('[data-go="pick"]'); await pickDay(p, '#cal-pick', 0); await p.submit('#pick-form'); await wait(700);
+  await p.click('[data-go="pick"]'); await wait(60);
+  ok(p.$('#f-plan').value === '' && !/Save \d/.test(p.$('#plan-save').textContent), 'Pick a test day: no day is chosen until she picks one');
+  await pickDay(p, '#cal-pick', 0); await p.submit('#pick-form'); await wait(700);
   ok(!!db.st.preg[db.st.users['priya@example.com'].id].planned, 'picked test day is saved to the database');
   await p.click('[data-action="add-cal"]'); ok(p.w.__download === 'nextcheck-sugar-test.ics', 'Add to my calendar downloads a calendar file');
   await p.click('[data-action="share-wa"]'); ok(/^https:\/\/wa\.me\/\?text=/.test(p.w.__opened || ''), 'WhatsApp share opens WhatsApp with the message');
@@ -162,6 +164,8 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
 
   // 6. Language: Hindi saved to her profile
   p.w.NC.go('settings'); await wait(); ok(!/pregnant again/i.test(p.txt()) && !p.$('[data-go="pregnant"]'), 'Settings has no pregnant-again row');
+  // Add my result: the four answers carry real icons, not blank shapes
+  p.w.NC.go('result'); await wait(); ok(p.w.document.querySelectorAll('.answer-grid .choice .ms').length === 4 && !p.$('.answer-grid .shp'), 'Add my result: each answer card has an icon');
   // Reminders are not switched on: no fake "Sent" list, no promises on Pick a day or the Today tile
   p.w.NC.go('plan'); await wait(); ok(!/Reminders|Sent/.test(p.txt()), 'Test plan has no Reminders card and no "Sent"');
   p.w.NC.go('pick'); await wait(); ok(!/Reminders follow/.test(p.txt()), 'Pick a test day makes no reminder promise');
