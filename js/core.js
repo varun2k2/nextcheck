@@ -724,7 +724,9 @@
     eye: a => { const i = document.getElementById(a.dataset.for), show = i.type === 'password'; i.type = show ? 'text' : 'password'; a.querySelector('.ms').textContent = show ? 'visibility_off' : 'visibility'; },
     forgot: async () => { const i = document.getElementById('f-lemail'), email = (i?.value || '').trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { i?.focus(); return showErr('e-login', S.authRole === 'clinician' ? 'Type your email above first.' : t('e_email_first')); }
-      await DB.resetPw(email); toast(S.authRole === 'clinician' ? 'If that email has an account, a reset link is on its way.' : t('reset_sent')); },
+      busy(true); let r; try { r = await DB.resetPw(email); } catch (e) { r = { error: { message: 'failed' } }; } finally { busy(false); }
+      if (r.error) return showErr('e-login', r.error.message === 'rate' ? t('e_rate_reset') : t('e_reset'));
+      toast(S.authRole === 'clinician' ? 'If that email has an account, a reset link is on its way.' : t('reset_sent')); },
     google: () => googleSignIn(),
     sso: () => toast('Hospital login is not available yet. Use your email and password.'),
     'step-back': () => { S.draft.step = Math.max(1, S.draft.step - 1); save(); render(); },

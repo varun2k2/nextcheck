@@ -394,6 +394,8 @@ window.NC_TEXT = {
   e_load: ['Could not load. Check your internet and try again.', 'खुल नहीं सका। इंटरनेट देखें और फिर से कोशिश करें।'],
   e_google: ['Could not open Google sign-in. Try again.', 'Google साइन-इन नहीं खुल सका। फिर से कोशिश करें।'],
   e_rate: ['Too many sign-ups right now. Please try again in an hour, or use Google.', 'अभी बहुत सारे साइन-अप हो रहे हैं। एक घंटे बाद फिर कोशिश करें, या Google से जाएँ।'],
+  e_rate_reset: ['Too many emails right now. Please try again in an hour.', 'अभी बहुत सारे ईमेल भेजे जा रहे हैं। एक घंटे बाद फिर कोशिश करें।'],
+  e_reset: ['Could not send the reset link. Check your internet and try again.', 'रीसेट लिंक नहीं भेजा जा सका। इंटरनेट देखें और फिर कोशिश करें।'],
   e_signup: ['Could not create your account. Try again.', 'आपका खाता नहीं बन सका। फिर से कोशिश करें।'],
   e_confirm: ['Open the link we emailed you first, then log in.', 'पहले हमारे भेजे ईमेल का लिंक खोलें, फिर लॉग इन करें।'],
   e_file: ['That file is too big. Use one under 10 MB.', 'यह फ़ाइल बहुत बड़ी है। 10 MB से छोटी फ़ाइल चुनें।'],

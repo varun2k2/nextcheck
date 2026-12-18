@@ -38,7 +38,11 @@
     if (r.data.user && (r.data.user.identities || []).length === 0) return { error: { message: 'exists' } };   // email already has an account
     return { session: r.data.session, user: r.data.user };
   }
-  const resetPw = email => sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  async function resetPw(email) {
+    const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    if (r.error) { log(r.error, { action: 'reset-password', source: 'auth' }); return { error: { message: r.error.status === 429 || /rate limit|too many/i.test(r.error.message) ? 'rate' : 'failed' } }; }
+    return {};
+  }
   const setPw = password => sb.auth.updateUser({ password });
   const signOut = () => sb.auth.signOut();
   const onAuth = fn => sb.auth.onAuthStateChange((ev, s) => fn(ev, s));

@@ -22,7 +22,7 @@ function fakeDb() {
     signInPw: async (email, pw) => { const u = st.users[email]; if (!u || u.pw !== pw) return { error: { message: 'Invalid login credentials' } }; if (!u.confirmed) return { error: { message: 'Email not confirmed' } }; st.session = email; return { data: { user: { id: u.id, email, user_metadata: u.meta } } }; },
     signUpPw: async (email, pw, meta) => { if (st.rateLimit) return { error: { message: 'rate' } }; if (st.users[email]) return { error: { message: 'exists' } }; st.users[email] = { id: id('u'), email, pw, meta, confirmed: false }; return { session: null, user: { id: st.users[email].id } }; },
     confirm(email) { st.users[email].confirmed = true; st.session = email; },
-    resetPw: async () => ({}), setPw: async () => ({}), signOut: async () => { st.session = null; }, onAuth: () => {},
+    resetPw: async email => { st.resets = (st.resets || []).concat(email); if (st.rateLimit) return { error: { message: 'rate' } }; if (st.resetFail) return { error: { message: 'network' } }; return {}; }, setPw: async pw => { st.newPw = pw; return {}; }, signOut: async () => { st.session = null; }, onAuth: fn => { st.authCb = fn; },
     async load() {
       const u = me(); if (!u) return { kind: 'none' };
       const p = st.profiles[u.id]; if (!p) return { kind: 'new', user: { id: u.id, email: u.email, user_metadata: u.meta } };
@@ -106,6 +106,22 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   q.$('#f-consent').checked = true; await q.submit('#s3-form'); await wait(60);
   ok(/in an hour/.test(q.txt()) && !/Could not create/.test(q.txt()), 'email limit reached: tells her to wait an hour or use Google');
   db.st.rateLimit = false;
+  // 2c. Forgot password: says "on its way" only when it was really sent
+  const forgot = async (setup) => { setup(); const w = await page(db); await w.click('[data-action="to-login"][data-role="mother"]'); w.set('#f-lemail', 'priya@example.com'); await w.click('[data-action="forgot"]'); await wait(60); return w.txt(); };
+  let tx = await forgot(() => { db.st.rateLimit = false; db.st.resetFail = false; });
+  ok(/reset link is on its way/.test(tx) && db.st.resets.includes('priya@example.com'), 'forgot password: link sent, says it is on its way');
+  tx = await forgot(() => { db.st.rateLimit = true; });
+  ok(/in an hour/.test(tx) && !/on its way/.test(tx), 'forgot password: email limit reached says wait an hour');
+  tx = await forgot(() => { db.st.rateLimit = false; db.st.resetFail = true; });
+  ok(/Could not send/.test(tx) && !/on its way/.test(tx), 'forgot password: other failure says it could not be sent');
+  db.st.resetFail = false; db.st.rateLimit = false;
+  // 2d. Reset link opened: the new-password sheet appears, checks length, saves
+  { const w = await page(db); db.st.authCb('PASSWORD_RECOVERY', null); await wait(400);
+    ok(!!w.$('#np-form'), 'reset link opened: new-password sheet appears');
+    w.set('#f-np', 'short'); await w.submit('#np-form'); await wait(40);
+    ok(!!w.$('#np-form') && !db.st.newPw, 'new password under 8 characters is refused');
+    w.set('#f-np', 'brandnewpass1'); await w.submit('#np-form'); await wait(60);
+    ok(db.st.newPw === 'brandnewpass1' && !w.$('#np-form'), 'new password is saved and the sheet closes'); }
   // log in before confirming
   await p.click('[data-action="to-login"]'); p.set('#f-lemail', 'priya@example.com'); p.set('#f-lpw', 'longpassword'); await p.submit('#login-form');
   ok(/Open the link we emailed/.test(p.txt()), 'log in before confirming says to open the email link');
