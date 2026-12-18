@@ -13,7 +13,7 @@ async function open(lang, opts = {}) {
 (async () => {
   const w = await open('en'), d = w.document, txt = d.body.textContent;
   ok(d.body.dataset.route === 'welcome' && !!d.querySelector('.lp'), 'signed-out visitors land on the landing page');
-  ok(d.querySelectorAll('.lp-sec').length === 5 && d.querySelector('.lp-hero') && d.querySelector('.lp-foot'), 'hero, 5 sections and footer are there');
+  ok(d.querySelectorAll('.lp-sec').length === 6 && d.querySelector('.lp-hero') && d.querySelector('.lp-foot'), 'hero, banner, 5 more sections and footer are there');
   ok(d.querySelectorAll('.lp-steps li').length === 3 && d.querySelectorAll('.lp-feat').length === 5 && d.querySelectorAll('.lp-checks li').length === 4, '3 steps, 5 features, 4 privacy points');
   ok(!/pregnant again/i.test(d.body.textContent), 'no "Pregnant again" on the landing page');
   ok(!/test reminders here by SMS/.test(d.body.textContent), 'landing page makes no reminder promise');
@@ -49,6 +49,11 @@ async function open(lang, opts = {}) {
     ok(/42 days/.test(d.querySelector('.lp-hero').textContent), 'landing: the "42 days" badge is still on the hero');
     ok(h.querySelector('.a-wave') && h.querySelector('.a-blink') && h.querySelector('.a-heart') && sec.querySelector('.a-bob') && sec.querySelector('.a-cloud'), 'landing: the drawings have their moving parts (wave, blink, hearts, bobbing baby, clouds)');
     const wh = await open('hi'), hl = wh.document.querySelector('.lp-hero svg.art-hero').getAttribute('aria-label'); ok(hl !== h.getAttribute('aria-label') && /[ऀ-ॿ]/.test(hl), 'landing: the drawing description is in Hindi on the Hindi page'); }
+  // Banner: mothers and babies, a hospital, a doctor greeting a mother (one wide drawing under the hero)
+  { for (const lang of ['en', 'hi']) { const w = await open(lang), d = w.document, sec = d.querySelector('.lp-banner-sec'), svg = sec && sec.querySelector('svg.art-banner');
+      ok(sec && sec.previousElementSibling === d.querySelector('.lp-hero') && sec.querySelector('h2') && sec.querySelector('h2').textContent.trim().length > 5, 'landing (' + lang + '): a banner section with a heading sits right under the hero');
+      ok(svg && svg.getAttribute('role') === 'img' && svg.getAttribute('aria-label').length > 20 && sec.querySelectorAll('img').length === 0, 'landing (' + lang + '): the banner is an inline drawing with a description for screen readers');
+      if (lang === 'en') ok(svg.querySelector('.a-win') && svg.querySelector('.a-cross') && svg.querySelectorAll('.a-p').length >= 4 && svg.querySelector('.a-cloud') && svg.querySelector('.a-flag'), 'landing: the banner has its moving parts (windows, cross, people, clouds, flag)'); } }
   ok(/@keyframes a-wave/.test(css) && /@keyframes a-bob/.test(css) && /@keyframes a-heartup/.test(css), 'landing: drawing animation CSS present');
   ok(!fs.existsSync(path.join(root, 'images')), 'landing: no photo files in the project');
   console.log(`\n${pass} PASS, ${fail} FAIL`); process.exit(fail ? 1 : 0);

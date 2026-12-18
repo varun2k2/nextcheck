@@ -230,3 +230,15 @@ body[data-route="welcome"] #view { padding: 0; }
 .a-bob { animation: a-bob 2.6s ease-in-out infinite; }
 .a-leg { transform-origin: 50% 0%; animation: a-kick 1.2s ease-in-out infinite; } .a-leg2 { animation-delay: -.6s; }
 .a-cloud { animation: a-drift 16s ease-in-out infinite; } .a-c2 { animation-duration: 22s; animation-delay: -8s; }
+
+/* Landing banner: mothers, a hospital and a doctor in one wide drawing (js/art.js). "Reduce motion" switches the movement off. */
+.lp-banner-sub { max-width: 60ch; margin: 8px 0 20px; color: var(--ink-muted); }
+.lp-banner { margin: 0; border-radius: 28px; overflow: hidden; aspect-ratio: 2 / 1;   /* phones: crop to the middle (mother, hospital, doctor) */ box-shadow: 0 14px 34px rgba(0, 69, 73, .16); }
+@media (min-width: 720px) { .lp-banner { aspect-ratio: 3 / 1; } }
+@keyframes a-win { 0%, 100% { fill: #b9e8e0; } 50% { fill: #ffe29a; } }
+@keyframes a-flagwave { 0%, 100% { transform: skewY(-7deg); } 50% { transform: skewY(7deg); } }
+.a-win { animation: a-win 6s ease-in-out infinite; } .a-w1 { animation-delay: -1.5s; } .a-w2 { animation-delay: -3s; } .a-w3 { animation-delay: -4.5s; }
+.a-flag { transform-origin: 0% 50%; animation: a-flagwave 1.6s ease-in-out infinite; }
+.a-cross { animation: a-sunpulse 3.2s ease-in-out infinite; }
+.a-p { animation: a-breathe 4.6s ease-in-out infinite; }
+.a-baby2 { animation: a-breathe 3.2s ease-in-out infinite; }

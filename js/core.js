@@ -261,6 +261,7 @@
             ${S.lang === 'hi' ? `<p class="small muted">${t('draft_hi')}</p>` : ''}</div>
           <div class="fl-demo"><figure class="lp-art">${window.NCART ? window.NCART.hero(t('lp_img1_alt')) : ''}</figure><div class="lp-badge" aria-hidden="true"><small>${t('w_demo_over')}</small><strong>${t('w_demo_days')}</strong><small>${t('w_demo_under')}</small></div></div>
         </div></section>
+        <section class="lp-sec lp-banner-sec"><div class="lp-in"><h2>${t('lp_banner_t')}</h2><p class="lp-banner-sub">${t('lp_banner_b')}</p><figure class="lp-banner">${window.NCART ? window.NCART.banner(t('lp_banner_alt')) : ''}</figure></div></section>
         <section class="lp-sec"><div class="lp-in"><h2>${t('lp_why_t')}</h2>
           <div class="lp-why-grid"><div class="lp-why"><p>${t('lp_why_1')}</p><p><b>${t('lp_why_2')}</b></p><p>${t('lp_why_3')}</p></div><figure class="lp-art2">${window.NCART ? window.NCART.why(t('lp_img2_alt')) : ''}</figure></div></div></section>
         <section class="lp-sec lp-tint"><div class="lp-in"><h2>${t('lp_how_t')}</h2>
@@ -559,7 +560,7 @@
     if (!('IntersectionObserver' in window)) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
-    v.querySelectorAll('.lp-sec h2, .lp-why p, .lp-art2, .lp-steps li, .lp-feat, .lp-split > div, .lp-end .lp-in > *').forEach(el => {
+    v.querySelectorAll('.lp-sec h2, .lp-why p, .lp-art2, .lp-banner-sub, .lp-banner, .lp-steps li, .lp-feat, .lp-split > div, .lp-end .lp-in > *').forEach(el => {
       el.classList.add('lp-reveal'); el.style.setProperty('--i', [...el.parentNode.children].indexOf(el) % 3); io.observe(el);
     });
   }
