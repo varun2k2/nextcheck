@@ -213,7 +213,7 @@
   }
   // A signed-in person with no profile yet: finish what they started.
   async function finishNewUser(user) {
-    const md = user.user_metadata || {};
+    pendingUser = null; const md = user.user_metadata || {};
     if (md.nc_signup) { await DB.createMother(md.nc_signup, md.nc_signup.lang || S.lang); S.draft = null; return refresh('home').then(() => toast(t('plan_ready'))); }
     if (md.nc_clinician) { await DB.createClinician(md.nc_clinician); S.draft = null; return refresh('c-home').then(() => toast(`Welcome, ${md.nc_clinician.name}.`)); }
     // New Google user: continue sign-up step 1 with her Google name and email.
@@ -714,7 +714,9 @@
 
   /* ---------- Actions ---------- */
   const acts = {
-    'start-signup': () => startSignup(),
+    'start-signup': () => { if (pendingUser) return finishNewUser(pendingUser);
+      if (S.draft && typeof S.draft.step === 'number') return go('signup');   // resume a half-finished email sign-up
+      startSignup(); },
     'to-login': a => { S.authRole = a.dataset.role || 'mother'; S.draft = null; save(); go('login'); },
     'to-csignup': () => go('c-signup'),
     'auth-role': a => { S.authRole = a.dataset.role; save(); render(); },
@@ -773,17 +775,19 @@
   }
 
   /* ---------- Start ---------- */
+  // Someone signed in (Google or email link) who hasn't finished sign-up yet; Create an account picks it up.
+  let pendingUser = null;
   async function boot() {
     const qr = new URLSearchParams(location.search).get('qr');
-    if (qr || /[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname);
+    const back = /[?&](code|error)=/.test(location.search);   // just came back from Google or the email link
+    if (qr || back) history.replaceState(null, '', location.pathname);
     route = 'loading'; render();
     try {
       const res = await DB.load();
-      if (res.kind === 'new') { const s = await DB.session(); return finishNewUser(s.user); }
-      apply(res);
-      if (res.kind === 'none' && qr) return openQr(qr);
-      if (res.kind === 'none' && S.draft && S.draft.step === 'email') return go('check-email');
-      if (res.kind === 'none' && S.draft && typeof S.draft.step === 'number' && !S.draft.google) return go('signup');
+      if (res.kind === 'new') { const s = await DB.session(); if (back) return finishNewUser(s.user); pendingUser = s.user; }
+      else apply(res);
+      if (res.kind !== 'mother' && res.kind !== 'clinician' && qr) return openQr(qr);
+      // Anyone not fully signed in starts on the landing page, including half-finished sign-ups.
       go(homeFor());
     } catch (e) { route = 'welcome'; render(); toast(t('e_load')); }
   }

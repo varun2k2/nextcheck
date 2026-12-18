@@ -104,7 +104,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
 
   // 3. She opens the confirmation link: rows are created, Today shows
   db.confirm('priya@example.com'); db.__prefs = p.prefs();
-  p = await page(db); await wait(80);
+  p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(80);
   ok(p.route() === 'home' && /Priya/.test(p.txt()), 'after confirming, her plan is created and Today opens');
   ok(db.st.profiles[db.st.users['priya@example.com'].id]?.role === 'mother', 'profile row created in the database');
 
@@ -146,7 +146,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   p.set('#f-cname', 'Dr. Meera Iyer'); p.set('#f-cemail', 'meera@hospital.org'); p.set('#f-cclinic', "City Women's Hospital"); p.set('#f-creg', 'KMC-12345'); p.set('#f-cpw', 'longpassword');
   await p.submit('#cs-form');
   ok(p.route() === 'check-email', 'care team sign-up asks to confirm the email');
-  db.confirm('meera@hospital.org'); db.__prefs = p.prefs(); p = await page(db); await wait(80);
+  db.confirm('meera@hospital.org'); db.__prefs = p.prefs(); p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(80);
   ok(p.route() === 'c-home' && /Verification pending/.test(p.txt()) && !p.$('[data-go="c-qr"]'), 'unverified care team sees "Verification pending" and no QR button');
   // admin verifies
   db.st.clinicians[db.st.users['meera@hospital.org'].id].verified = true;
@@ -165,7 +165,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   db.__prefs = {}; p = await page(db, 'https://nextcheck.test/?qr=' + code); await wait(80);
   ok(p.route() === 'signup' && p.$('#f-sname').value === 'Anita' && /City Women/.test(p.txt()), 'QR link opens sign-up with her name and the clinic');
   await p.click('[data-action="google"]'); ok(db.st.googleCalled, 'Continue with Google starts the real Google sign-in');
-  db.googleReturn('anita@gmail.com', 'Anita Kumar'); db.__prefs = p.prefs(); p = await page(db); await wait(80);
+  db.googleReturn('anita@gmail.com', 'Anita Kumar'); db.__prefs = p.prefs(); p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(80);
   ok(p.route() === 'signup' && /Signed in with Google as anita@gmail.com|anita@gmail.com/.test(p.txt()), 'back from Google, step 1 shows her Google email');
   // Wrong Google account: switch to another one, QR details kept
   const sw = p.$('[data-action="switch-account"]');
@@ -174,7 +174,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
     await p.click(sw); await wait(60);
     ok(!db.st.session && p.route() === 'signup' && !!p.$('[data-action="google"]') && !p.$('.g-done'), 'switching signs out and shows Google / email choices again');
     ok(p.$('#f-sname').value === 'Anita' && p.w.NC.S.draft.qrCode === code && p.w.NC.S.draft.birth, 'QR details are kept after switching');
-    db.googleReturn('anita@gmail.com', 'Anita Kumar'); db.__prefs = p.prefs(); p = await page(db); await wait(80);
+    db.googleReturn('anita@gmail.com', 'Anita Kumar'); db.__prefs = p.prefs(); p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(80);
   }
   p.set('#f-mobile', '9123456789'); p.$('#f-adult').checked = true; await p.submit('#s1-form');
   ok(p.$('#f-birth').value && p.$('input[name=treat][value=Insulin]').checked, 'baby step is prefilled from the QR');
@@ -207,6 +207,20 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   // 13. Bad QR code
   await p.click('[data-go="qr-pick"]'); p.set('#f-qrcode', code); await p.submit('#qrcode-form'); await wait(60);
   ok(/already been used/.test(p.txt()), 'a used QR code says so');
+  // 14. Landing page first: half-finished sign-ups reopen on the landing page, and Create an account picks up where they left off
+  db.st.session = null; db.googleReturn('sara@gmail.com', 'Sara Khan'); db.__prefs = {};
+  p = await page(db); await wait(80);
+  ok(p.route() === 'welcome', 'a half-finished Google sign-up reopens on the landing page');
+  await p.click('.lp-hero [data-action="start-signup"]'); await wait(60);
+  ok(p.route() === 'signup' && !!p.$('.g-done') && /sara@gmail.com/.test(p.txt()), 'Create an account continues her Google sign-up');
+  db.st.session = null; db.__prefs = { draft: { step: 2, name: 'Rani', email: 'rani@example.com', mobile: '9876500000', adult: true } };
+  p = await page(db); await wait(80);
+  ok(p.route() === 'welcome', 'a half-finished email sign-up reopens on the landing page');
+  await p.click('.lp-hero [data-action="start-signup"]'); await wait(60);
+  ok(p.route() === 'signup' && !!p.$('#s2-form'), 'Create an account returns her to the step she was on');
+  db.__prefs = { draft: { step: 'email', email: 'rani@example.com' } }; p = await page(db); await wait(80);
+  ok(p.route() === 'welcome', 'someone waiting on the confirmation email also sees the landing page first');
+
   ok(db.st.logs.length === 0, 'no errors were logged during the whole run');
 
   console.log(`\n${pass} PASS, ${fail} FAIL`);
