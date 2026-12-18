@@ -196,7 +196,9 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   await p.click('[data-action="to-login"][data-role="mother"]'); ok(p.route() === 'login', 'back on the log-in screen, signed out');
   db.st.session = 'priya@example.com'; db.st.authCb('SIGNED_IN', {}); await wait(120);   // she logs in from another tab
   ok(p.route() === 'home', 'log-in done in another tab: this tab opens Today without a reload');
-  p.w.NC.go('settings'); await wait(); await p.click('[data-action="signout"]'); await wait(60);
+  p.w.NC.go('plan'); await wait();   // a signed-in screen is open
+  db.st.session = null; db.st.authCb('SIGNED_OUT', null); await wait(120);   // she logs out in another tab
+  ok(p.route() === 'welcome' && !/Could not load/.test(p.txt()), 'log-out done in another tab: this tab goes to the landing page, not "Could not load"');
 
   // 8. Care team: sign up, confirm, verification pending
   await p.click('[data-action="to-login"][data-role="clinician"]'); await p.click('[data-action="to-csignup"]');

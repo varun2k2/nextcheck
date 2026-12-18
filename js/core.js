@@ -815,7 +815,10 @@
     if (route !== 'login' || loginBusy) return;
     try { const res = await DB.load(); if (route === 'login' && (res.kind === 'mother' || res.kind === 'clinician')) { apply(res); go(res.kind === 'clinician' ? 'c-home' : 'home'); } } catch (e) { /* stay on Log in */ }
   }
-  DB.onAuth(ev => { if (ev === 'SIGNED_IN') return otherTabSignIn(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<form id="np-form" class="stack" novalidate><h2 class="h-card">${t('np_title')}</h2>
+  // She logged out in another tab (or her session ended) while this tab shows a signed-in screen: go to the landing page, not an error.
+  const SIGNED_OUT_SCREENS = ['welcome', 'login', 'signup', 'forgot', 'check-email', 'qr-pick', 'page-privacy', 'page-terms', 'c-signup', 'loading'];
+  function otherTabSignOut() { if (SIGNED_OUT_SCREENS.includes(route)) return; apply({ kind: 'none' }); go('welcome'); }
+  DB.onAuth(ev => { if (ev === 'SIGNED_IN') return otherTabSignIn(); if (ev === 'SIGNED_OUT') return otherTabSignOut(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<form id="np-form" class="stack" novalidate><h2 class="h-card">${t('np_title')}</h2>
       <div class="field"><label for="f-np">${t('f_pw')}</label><input id="f-np" class="input" type="password" autocomplete="new-password"><span class="hint">${t('f_pw_hint')}</span>${err('e-np')}</div>
       <button class="btn btn-primary btn-block" type="submit">${t('save')}</button></form>`, ov => { ov.querySelector('#np-form').onsubmit = async e => { e.preventDefault();
         const pw = ov.querySelector('#f-np').value; if (pw.length < 8) return showErr('e-np', t('e_pw'));
