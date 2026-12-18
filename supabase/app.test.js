@@ -20,7 +20,7 @@ function fakeDb() {
     google: async () => { st.googleCalled = true; },
     googleReturn(email, name) { if (!st.users[email]) st.users[email] = { id: id('u'), email, pw: null, meta: { full_name: name, given_name: name.split(' ')[0] }, confirmed: true }; st.session = email; },
     signInPw: async (email, pw) => { const u = st.users[email]; if (!u || u.pw !== pw) return { error: { message: 'Invalid login credentials' } }; if (!u.confirmed) return { error: { message: 'Email not confirmed' } }; st.session = email; return { data: { user: { id: u.id, email, user_metadata: u.meta } } }; },
-    signUpPw: async (email, pw, meta) => { if (st.users[email]) return { error: { message: 'exists' } }; st.users[email] = { id: id('u'), email, pw, meta, confirmed: false }; return { session: null, user: { id: st.users[email].id } }; },
+    signUpPw: async (email, pw, meta) => { if (st.rateLimit) return { error: { message: 'rate' } }; if (st.users[email]) return { error: { message: 'exists' } }; st.users[email] = { id: id('u'), email, pw, meta, confirmed: false }; return { session: null, user: { id: st.users[email].id } }; },
     confirm(email) { st.users[email].confirmed = true; st.session = email; },
     resetPw: async () => ({}), setPw: async () => ({}), signOut: async () => { st.session = null; }, onAuth: () => {},
     async load() {
@@ -98,6 +98,14 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   ok(p.route() === 'check-email' && /priya@example.com/.test(p.txt()), 'email sign-up shows Check your email');
   ok(!p.prefs().draft?.pw && !JSON.stringify(p.prefs()).includes('longpassword'), 'password is never kept in the browser');
   ok(db.st.users['priya@example.com'].meta.nc_signup.birth && db.st.users['priya@example.com'].meta.nc_signup.treat === 'Diet', 'her sign-up details travel with the confirmation');
+  // 2b. Supabase's email limit reached: she is told to wait or use Google, not just "try again"
+  db.st.rateLimit = true; let q = await page(db);
+  await q.click('[data-action="start-signup"]');
+  q.set('#f-sname', 'Asha'); q.set('#f-semail', 'asha@example.com'); q.set('#f-spw', 'longpassword'); q.set('#f-mobile', '9876543211'); q.$('#f-adult').checked = true;
+  await q.submit('#s1-form'); await pickDay(q, '#cal-birth'); q.$('input[name=treat][value=Diet]').checked = true; await q.submit('#s2-form');
+  q.$('#f-consent').checked = true; await q.submit('#s3-form'); await wait(60);
+  ok(/in an hour/.test(q.txt()) && !/Could not create/.test(q.txt()), 'email limit reached: tells her to wait an hour or use Google');
+  db.st.rateLimit = false;
   // log in before confirming
   await p.click('[data-action="to-login"]'); p.set('#f-lemail', 'priya@example.com'); p.set('#f-lpw', 'longpassword'); await p.submit('#login-form');
   ok(/Open the link we emailed/.test(p.txt()), 'log in before confirming says to open the email link');

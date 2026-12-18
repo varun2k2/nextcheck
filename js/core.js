@@ -206,7 +206,7 @@
       if (d.google && await DB.session()) { await DB.createMother(d, S.lang); S.draft = null; savePrefs(); await refresh('home'); toast(d.qrCode && d.share ? t('linked', { c: esc(d.clinicName || '') }) : t('plan_ready')); return; }
       const meta = { nc_signup: { name: d.name, mobile: d.mobile, birth: d.birth, treat: d.treat, hosp: d.hosp || '', qrCode: d.qrCode || null, share: !!d.share, lang: S.lang } };
       const r = await DB.signUpPw(d.email, d.pw, meta);
-      if (r.error) { d.step = 1; save(); render(); setTimeout(() => showErr('e-semail', r.error.message === 'exists' ? t('e_exists') : t('e_signup')), 0); return; }
+      if (r.error) { d.step = 1; save(); render(); setTimeout(() => showErr('e-semail', r.error.message === 'exists' ? t('e_exists') : r.error.message === 'rate' ? t('e_rate') : t('e_signup')), 0); return; }
       if (r.session) { await DB.createMother(meta.nc_signup, S.lang); S.draft = null; savePrefs(); await refresh('home'); toast(t('plan_ready')); return; }
       S.draft = { step: 'email', email: d.email }; savePrefs(); go('check-email');
     } catch (e) { toast(t('e_save')); } finally { busy(false); }

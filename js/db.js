@@ -32,7 +32,9 @@
   const signInPw = (email, password) => sb.auth.signInWithPassword({ email, password });
   async function signUpPw(email, password, meta) {
     const r = await sb.auth.signUp({ email, password, options: { data: meta, emailRedirectTo: location.origin + location.pathname } });
-    if (r.error) { if (!/registered|exists/i.test(r.error.message)) log(r.error, { action: 'signup', source: 'auth' }); return { error: r.error }; }
+    if (r.error) { if (!/registered|exists/i.test(r.error.message)) log(r.error, { action: 'signup', source: 'auth' });
+      if (r.error.status === 429 || /rate limit|too many/i.test(r.error.message)) return { error: { message: 'rate' } };   // Supabase's email limit
+      return { error: r.error }; }
     if (r.data.user && (r.data.user.identities || []).length === 0) return { error: { message: 'exists' } };   // email already has an account
     return { session: r.data.session, user: r.data.user };
   }
