@@ -21,7 +21,7 @@
   // save(): keep preferences locally; a signed-in mother's changes go to Supabase a moment later.
   let saveTimer = null;
   const syncNow = async () => { clearTimeout(saveTimer); saveTimer = null; const m = M(); if (!m || acct()?.role !== 'mother') return;
-    try { await DB.saveMother(m, S.lang, iso(dueOf(m)), iso(dayOf(m))); } catch (e) { toast(t('e_save')); } };
+    try { await DB.saveMother(m, S.lang, iso(dueOf(m)), iso(dayOf(m))); } catch (e) { toast(saveErr(e)); } };
   const save = () => { savePrefs(); if (S.cur && acct()?.role === 'mother') { clearTimeout(saveTimer); saveTimer = setTimeout(syncNow, 600); } };
   // Put what Supabase returned into the screen state.
   function apply(res) {
@@ -32,7 +32,11 @@
     savePrefs();
   }
   const busy = on => document.body.classList.toggle('is-busy', !!on);
-  async function refresh(to) { busy(true); try { const res = await DB.load(); apply(res); if (to) go(to); else render(); } catch (e) { toast(t('e_load')); } finally { busy(false); } }
+  // Say what really went wrong: only a real network problem blames her internet; a server or database error does not.
+  const isOffline = e => (typeof navigator !== 'undefined' && navigator.onLine === false) || /failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(String((e && (e.message || e)) || ''));
+  const saveErr = e => t(isOffline(e) ? 'e_save_net' : 'e_save');
+  const loadErr = e => t(isOffline(e) ? 'e_load_net' : 'e_load');
+  async function refresh(to) { busy(true); try { const res = await DB.load(); apply(res); if (to) go(to); else render(); } catch (e) { toast(loadErr(e)); } finally { busy(false); } }
   const acct = () => S.accounts.find(a => a.email === S.cur);
   const M = () => S.m[S.cur];
   const findAcct = email => S.accounts.find(a => a.email === String(email).toLowerCase());
@@ -212,7 +216,7 @@
       if (r.error) { d.step = 1; save(); render(); setTimeout(() => showErr('e-semail', r.error.message === 'exists' ? t('e_exists') : r.error.message === 'rate' ? t('e_rate') : t('e_signup')), 0); return; }
       if (r.session) { await DB.createMother(meta.nc_signup, S.lang); S.draft = null; savePrefs(); await refresh('home'); toast(t('plan_ready')); return; }
       S.draft = { step: 'email', email: d.email }; savePrefs(); go('check-email');
-    } catch (e) { toast(t('e_save')); } finally { busy(false); }
+    } catch (e) { toast(saveErr(e)); } finally { busy(false); }
   }
   // A signed-in person with no profile yet: finish what they started.
   async function finishNewUser(user) {
@@ -585,7 +589,7 @@
         if (res.kind === 'new') return finishNewUser(r.data.user);
         if ((res.kind === 'clinician') !== clin) { await DB.signOut(); return bad(); }
         apply(res); go(clin ? 'c-home' : 'home'); toast(clin ? `Welcome back, ${res.acct.name}.` : t('welcome_back', { n: esc(res.acct.name) }));
-      } catch (err) { toast(t('e_load')); } finally { busy(false); loginBusy = false; }
+      } catch (err) { toast(loadErr(err)); } finally { busy(false); loginBusy = false; }
     };
     if (f('qrcode-form')) f('qrcode-form').onsubmit = e => { e.preventDefault(); openQr(f('f-qrcode').value); };
 
@@ -671,7 +675,7 @@
           try {
             if (doc) { r.addedBy = `${a.name} (${a.staffRole || 'Care team'})`; await DB.addResult(r, null, findMother(S.cSel)); await refresh('c-record'); toast('Result added. It shows in her history.'); }
             else { await syncNow(); await DB.addResult(r, file, null); await refresh('home'); toast(t('result_saved')); }
-          } catch (err) { toast(doc ? 'Could not save. Check your connection and try again.' : t('e_save')); } finally { busy(false); }
+          } catch (err) { toast(doc ? (isOffline(err) ? 'Could not save. Check your connection and try again.' : "We couldn't save this. Please try again in a moment.") : saveErr(err)); } finally { busy(false); }
         })();
       };
     }
@@ -680,7 +684,7 @@
       e.preventDefault(); const code = f('f-code').value.trim().toUpperCase(); if (!code) return showErr('e-code', t('e_code'));
       busy(true);
       DB.linkClinic(code).then(async name => { if (!name) return showErr('e-code', t('e_code')); await refresh(); toast(t('linked', { c: esc(name) })); })
-        .catch(() => toast(t('e_save'))).finally(() => busy(false));
+        .catch(e => toast(saveErr(e))).finally(() => busy(false));
     };
     if (f('cal-ebirth')) birthCalendar(v, 'cal-ebirth', 'f-ebirth', 'ebirth-card', t('f_birth'));
     if (f('edit-form')) f('edit-form').onsubmit = e => {
@@ -698,7 +702,7 @@
       if (!b) return showErr('e-nbirth', t('e_birth'));
       if (b <= m.birthDate) return showErr('e-nbirth', t('e_newbirth'));
       busy(true);
-      DB.newPregnancy(b).then(() => refresh('home')).then(() => toast(t('plan_ready'))).catch(() => toast(t('e_save'))).finally(() => busy(false));
+      DB.newPregnancy(b).then(() => refresh('home')).then(() => toast(t('plan_ready'))).catch(e => toast(saveErr(e))).finally(() => busy(false));
     };
 
     if (f('cs-form')) f('cs-form').onsubmit = e => {
@@ -770,11 +774,11 @@
     'bag-custom': () => { const i = document.getElementById('f-other'), x = i.value.trim(); if (!x) { i.focus(); return; } const m = M(); m.bag = [...(m.bag || []), x]; save(); render(); },
     'bag-rm': a => { const m = M(); m.bag = (m.bag || []).filter((_, i) => i !== Number(a.dataset.i)); save(); render(); },
     'stop-share': () => confirmSheet(t('stop_title', { c: esc(M().clinic || '') }), t('stop_body'), t('s_stop'), true, () => { busy(true);
-      DB.stopShare().then(() => refresh()).then(() => toast(t('stopped'))).catch(() => toast(t('e_save'))).finally(() => busy(false)); }),
+      DB.stopShare().then(() => refresh()).then(() => toast(t('stopped'))).catch(e => toast(saveErr(e))).finally(() => busy(false)); }),
     pause: () => { const m = M(); m.paused = true; m.plannedDate = null; save(); go('home'); toast(t('paused_msg')); },
     signout: async () => { const hi = S.lang === 'hi'; await syncNow(); await DB.signOut(); apply({ kind: 'none' }); go('welcome'); toast(hi ? t('logged_out') : 'You are logged out.'); },
     delete: () => confirmSheet(t('del_title'), t('del_body'), t('del_btn'), true, () => { busy(true);
-      DB.deleteMe().then(() => { apply({ kind: 'none' }); go('welcome'); toast(t('deleted')); }).catch(() => toast(t('e_save'))).finally(() => busy(false)); }),
+      DB.deleteMe().then(() => { apply({ kind: 'none' }); go('welcome'); toast(t('deleted')); }).catch(e => toast(saveErr(e))).finally(() => busy(false)); }),
     'c-filter': a => { S.cFilter = a.dataset.f; save(); render(); },
     'c-open': a => { S.cSel = a.dataset.id; save(); go('c-record'); },
     'c-remind': () => toast('Reminders by SMS or WhatsApp are not switched on yet. Call her for now.'),
@@ -799,7 +803,7 @@
       const q = await DB.readQr(code);
       if (!q) { go('qr-pick'); return setTimeout(() => showErr('e-qrcode', t('qr_used')), 0); }
       startSignup({ qrCode: code, clinicName: q.clinic_name, name: q.mother_first_name, birth: q.baby_birth_date, treat: q.gdm_treatment, hosp: q.clinic_name });
-    } catch (e) { toast(t('e_load')); } finally { busy(false); }
+    } catch (e) { toast(loadErr(e)); } finally { busy(false); }
   }
 
   /* ---------- Start ---------- */
@@ -818,7 +822,7 @@
       if (res.kind !== 'mother' && res.kind !== 'clinician' && qr) return openQr(qr);
       // Anyone not fully signed in starts on the landing page, including half-finished sign-ups.
       go(homeFor());
-    } catch (e) { clean(); route = 'welcome'; render(); toast(t('e_load')); }
+    } catch (e) { clean(); route = 'welcome'; render(); toast(loadErr(e)); }
   }
   screens.loading = { bare: true, html: () => `<div class="st-loading" role="status"><span class="spinner" aria-hidden="true"></span><p class="muted">${t('loading')}</p></div>` };
   // She logged in from another tab while this one still shows a signed-out screen (landing, Log in, Forgot password...): open her home screen.
@@ -837,7 +841,7 @@
       <div class="field"><label for="f-np">${t('f_pw')}</label><input id="f-np" class="input" type="password" autocomplete="new-password"><span class="hint">${t('f_pw_hint')}</span>${err('e-np')}</div>
       <button class="btn btn-primary btn-block" type="submit">${t('save')}</button></form>`, ov => { ov.querySelector('#np-form').onsubmit = async e => { e.preventDefault();
         const pw = ov.querySelector('#f-np').value; if (pw.length < 8) return showErr('e-np', t('e_pw'));
-        const r = await DB.setPw(pw); if (r.error) return showErr('e-np', t('e_save')); closeSheet(); toast(t('np_done')); }; }), 300); });
+        const r = await DB.setPw(pw); if (r.error) return showErr('e-np', saveErr(r.error)); closeSheet(); toast(t('np_done')); }; }), 300); });
 
   /* ---------- Public ---------- */
   window.NC = {

@@ -391,8 +391,10 @@ window.NC_TEXT = {
   lp_note: ['NextCheck explains and helps you plan; it does not diagnose. Always follow your doctor\'s advice.', 'NextCheck समझाता और प्लान करने में मदद करता है; यह बीमारी की पहचान नहीं करता। हमेशा अपने डॉक्टर की सलाह मानें।'],
   // Real app (Supabase): loading, errors, email confirmation, QR code entry, password reset
   loading: ['Loading your plan…', 'आपकी योजना खुल रही है…'],
-  e_save: ['Could not save. Check your internet and try again.', 'सेव नहीं हो सका। इंटरनेट देखें और फिर से कोशिश करें।'],
-  e_load: ['Could not load. Check your internet and try again.', 'खुल नहीं सका। इंटरनेट देखें और फिर से कोशिश करें।'],
+  e_save: ["We couldn't save this. Please try again in a moment.", 'यह सेव नहीं हो सका। थोड़ी देर बाद फिर कोशिश करें।'],
+  e_save_net: ['Could not save. Check your internet and try again.', 'सेव नहीं हो सका। इंटरनेट देखें और फिर से कोशिश करें।'],
+  e_load: ["We couldn't open this. Please try again in a moment.", 'यह खुल नहीं सका। थोड़ी देर बाद फिर कोशिश करें।'],
+  e_load_net: ['Could not load. Check your internet and try again.', 'खुल नहीं सका। इंटरनेट देखें और फिर से कोशिश करें।'],
   e_google: ['Could not open Google sign-in. Try again.', 'Google साइन-इन नहीं खुल सका। फिर से कोशिश करें।'],
   e_rate: ['Too many sign-ups right now. Please try again in an hour, or use Google.', 'अभी बहुत सारे साइन-अप हो रहे हैं। एक घंटे बाद फिर कोशिश करें, या Google से जाएँ।'],
   e_rate_reset: ['Too many emails right now. Please try again in an hour.', 'अभी बहुत सारे ईमेल भेजे जा रहे हैं। एक घंटे बाद फिर कोशिश करें।'],

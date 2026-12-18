@@ -44,7 +44,7 @@ function fakeDb() {
     async createMother(d, lang) { const u = me(); st.profiles[u.id] = { role: 'mother', name: d.name, mobile: d.mobile, lang }; st.preg[u.id] = { birth: d.birth, treat: d.treat, hosp: d.hosp, paused: false, planned: null };
       if (d.qrCode) { const q = st.qrs[d.qrCode]; if (q && !q.used) { q.used = u.id; if (d.share) st.links[u.id] = { clinic: q.clinic }; } } },
     async saveMother(m, lang) { st.saves++; const u = me(); Object.assign(st.profiles[u.id], { name: m.name, mobile: m.mobile, lang, q: m.questions }); Object.assign(st.preg[u.id], { birth: m.birthDate, treat: m.treatment, paused: m.paused, planned: m.plannedDate, prep: m.prep, bag: m.bag }); },
-    async addResult(r, file, forMother) { const u = me(), mother = forMother ? forMother.id : u.id; if (forMother && !(st.links[mother] && !st.links[mother].stopped)) throw new Error('rls');
+    async addResult(r, file, forMother) { if (st.failSave) throw st.failSave; const u = me(), mother = forMother ? forMother.id : u.id; if (forMother && !(st.links[mother] && !st.links[mother].stopped)) throw new Error('rls');
       if (file) st.files.push(file.name); st.results.push({ ...r, mother, prescription: file ? file.name : '', addedBy: forMother ? r.addedBy : '' }); st.preg[mother].planned = null; },
     async newPregnancy(b) { const u = me(); Object.assign(st.preg[u.id], { birth: b, paused: false, planned: null }); },
     readQr: async code => { const q = st.qrs[code]; return q && !q.used && !q.cancelled ? { mother_first_name: q.name, baby_birth_date: q.birth, gdm_treatment: q.treat, clinic_name: st.clinics[q.clinic].name } : null; },
@@ -161,6 +161,14 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   const file = new p.w.File(['x'], 'report.pdf', { type: 'application/pdf' }); Object.defineProperty(p.$('#f-rx'), 'files', { value: [file] });
   await p.submit('#res-form'); await wait(120);
   ok(db.st.results.length === 1 && db.st.results[0].doctorSaid === 'Normal' && db.st.files.includes('report.pdf'), 'result and report file saved');
+  // 5b. A failed save says what really happened: a server problem is not blamed on her internet
+  const failOnce = async err => { db.st.failSave = err; p.w.NC.go('result'); await wait(); p.$('input[name=said][value=Normal]').checked = true; p.$('input[name=said][value=Normal]').dispatchEvent(new p.w.Event('change')); await p.submit('#res-form'); await wait(120); db.st.failSave = null; return p.txt(); };
+  let tx5 = await failOnce(new Error('new row for relation "results" violates check constraint'));
+  ok(/try again in a moment/.test(tx5) && !/Check your internet/.test(tx5), 'a server error on save does not blame her internet');
+  tx5 = await failOnce(new TypeError('Failed to fetch'));
+  ok(/Check your internet/.test(tx5), 'a real network failure still says to check her internet');
+  ok(db.st.results.length === 1, 'failed saves added nothing');
+  p.w.NC.go('home'); await wait();
   ok(p.route() === 'home', 'after saving a result, Today opens');
 
   // 6. Language: Hindi saved to her profile
