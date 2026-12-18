@@ -726,3 +726,8 @@ body { -webkit-font-smoothing: antialiased; font-variant-ligatures: normal; font
 .btn.g-next { background: #0b57d0; color: #fff; align-self: flex-end; min-height: 40px; padding: 0 24px; font: 500 14px "Roboto", system-ui, sans-serif; }
 .btn.g-next:hover { background: #0a4ab3; }
 .cal-picked .ic.empty { background: var(--st-container); color: var(--st-primary); font-family: var(--font-body); }
+
+/* Collapsed sections show an arrow so they look tappable */
+details.card > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+details.card > summary::after { content: 'expand_more'; font-family: 'Material Symbols Outlined'; font-weight: 400; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; color: var(--st-primary); transition: transform .2s; }
+details.card[open] > summary::after { transform: rotate(180deg); }

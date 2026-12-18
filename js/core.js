@@ -43,6 +43,7 @@
   const loc = () => S.lang === 'hi' ? 'hi-IN' : 'en-IN';
   const fmt = d => d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' });
   const fmtShort = d => d.toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
+  const fmtMid = d => d.getFullYear() === today().getFullYear() ? fmtShort(d) : fmt(d);   // wide cards: add the year only when it is not this year
   const fmtLong = d => d.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === today().getFullYear() ? undefined : 'numeric' });
   const fmtEn = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   const TREAT = [['Diet', 'tr_diet'], ['Tablets', 'tr_tab'], ['Insulin', 'tr_ins'], ['Not sure', 'tr_ns']];
@@ -360,18 +361,16 @@
     plan: { title: () => t('plan_card'), back: 'home', html: () => {
       const m = M(), st = statusOf(m), lr = lastOf(m), first = addDays(parse(m.birthDate), 42), fr = resultsOf(m)[0], d = dayOf(m), t0 = today();
       const tiles = [[t('t_first'), fr ? t('st_done') : fmtShort(first), fr ? `${t('doctor_said')}: ${saidWord(fr.doctorSaid)}` : t('t_6w')], [t('t_then'), t('t_yearly'), t('t_asadv')], [t('t_next'), m.paused ? t('st_paused') : fmtShort(d), t('st_' + st)]];
-      const rem = [[-7, 'r7'], [-1, 'r1'], [7, 'rp7'], [14, 'rp14']].map(([n, k]) => { const x = addDays(d, n); return `<li class="${x < t0 ? 'past' : ''}"><span class="num">${fmt(x)}</span><span>${t(k)}${x < t0 ? ` · ${t('sent')}` : ''}</span></li>`; }).join('');
       const vis = [];
-      if (!m.paused) vis.push({ t: t('my_test'), d, sub: m.plannedDate ? t('you_picked') : t('guideline_date'), tag: t('tag_lab'), btn: `<button class="btn btn-secondary btn-sm" data-go="pick">${m.plannedDate ? t('change_day') : t('pick_day')}</button>` });
+      if (!m.paused) vis.push({ t: t('my_test'), d, sub: d < t0 ? t('vis_over') : m.plannedDate ? t('you_picked') : t('guideline_date'), tag: t('tag_lab'), btn: `<button class="btn btn-secondary btn-sm" data-go="pick">${m.plannedDate ? t('change_day') : t('pick_day')}</button>` });
       if (firstOf(m)) for (const w of [6, 10, 14]) { const x = addDays(parse(m.birthDate), w * 7); if (x >= t0) vis.push({ t: t('baby_vax_w', { w }), d: x, sub: t('at_clinic'), tag: t('tag_baby'), cls: 'tag-orange' }); }
       vis.sort((a, b) => a.d - b.d);
       return `<div class="page-head"><h1 class="h-screen">${t('plan_title')}</h1><p class="muted">${t('plan_sub')}</p>${pill(st)}</div>
         <section class="card stack">${secHead(t('sched'), t('sched_sub'), secIcon('clinical_notes'))}
           <div class="tiles3">${tiles.map(([l, v, s]) => `<div class="tile"><small>${l}</small><b class="num">${v}</b><span>${s}</span></div>`).join('')}</div>
           <div class="tile tile-row">${ms('stethoscope')}<div><b>${t('doctor_adv')}</b><p class="small muted">${lr && lr.note ? esc(lr.note) : t('adv_none')}</p></div></div></section>
-        ${m.paused ? '' : `<section class="card stack">${secHead(t('reminders'), t('rem_sub', { m: maskMobile(m.mobile) }), secIcon('notifications'))}<ul class="rem-list">${rem}</ul><p class="small muted">${t('rem_stop')}</p></section>`}
         <section class="card stack">${secHead(t('visits'), '', secIcon('calendar_month'))}
-          ${vis.length ? vis.map(x => `<article class="act-card"><header><div><h3>${x.t}</h3><p class="small muted num">${fmt(x.d)}</p></div><span class="tag ${x.cls || ''}">${x.tag}</span></header><p class="small muted">${x.sub}</p>${x.btn || ''}</article>`).join('') : `<p class="muted small">${t('no_visits')}</p>`}</section>
+          ${vis.length ? vis.map(x => `<article class="act-card"><header><div><h3>${x.t}</h3><p class="small muted num">${fmtMid(x.d)}</p></div><span class="tag ${x.cls || ''}">${x.tag}</span></header><p class="small muted">${x.sub}</p>${x.btn || ''}</article>`).join('') : `<p class="muted small">${t('no_visits')}</p>`}</section>
         <section class="card stack"><h2 class="h-card">${t('questions')}</h2><form id="q-form" class="stack" novalidate><div class="field"><label for="f-q">${t('q_label')}</label><textarea id="f-q" class="input" placeholder="${t('q_ph')}">${esc(m.questions || '')}</textarea><span class="hint">${t('q_private')}</span></div><button class="btn btn-primary btn-block" type="submit">${t('q_save')}</button></form></section>`;
     } },
 
@@ -379,7 +378,7 @@
     prep: { title: () => t('prep_card'), html: () => {
       const m = M(), done = prepDone(m), bag = m.bag || [];
       return `<div class="page-head"><h1 class="h-screen">${t('prep_title')}</h1><p class="muted">${t('prep_sub')}</p></div>
-        <div class="st-stats two">${stat(t('prep_ready'), `${done.length}/${PREP.length}`, t('prep_card_sub', { n: done.length, m: PREP.length }))}${stat(t('test_day'), fmtShort(dayOf(m)), m.plannedDate ? t('you_picked') : t('guideline_date'))}</div>
+        <div class="st-stats two">${stat(t('prep_ready'), `${done.length}/${PREP.length}`, t('prep_card_sub', { n: done.length, m: PREP.length }))}${stat(t('test_day'), dayOf(m) < today() ? t('now') : fmtShort(dayOf(m)), m.plannedDate ? t('you_picked') : t('guideline_date'))}</div>
         <section class="card stack">${secHead(t('checklist'), '', `<span class="num sec-count" id="prep-count">${done.length} / ${PREP.length}</span>`)}
           <ul class="checks">${PREP.map((k, i) => `<li><label><input type="checkbox" data-prep="${i}" ${done.includes(i) ? 'checked' : ''}><span>${t(k)}</span></label>${k === 'k3' ? waShareBtn('btn btn-ghost btn-sm wa-inline') : ''}</li>`).join('')}</ul></section>
         <section class="card stack">${secHead(t('bag'), '', `<span class="small muted">${t('items_n', { n: bag.length })}</span>`)}

@@ -162,6 +162,19 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
 
   // 6. Language: Hindi saved to her profile
   p.w.NC.go('settings'); await wait(); ok(!/pregnant again/i.test(p.txt()) && !p.$('[data-go="pregnant"]'), 'Settings has no pregnant-again row');
+  // Reminders are not switched on: no fake "Sent" list, no promises on Pick a day or the Today tile
+  p.w.NC.go('plan'); await wait(); ok(!/Reminders|Sent/.test(p.txt()), 'Test plan has no Reminders card and no "Sent"');
+  p.w.NC.go('pick'); await wait(); ok(!/Reminders follow/.test(p.txt()), 'Pick a test day makes no reminder promise');
+  p.w.NC.go('home'); await wait(); ok(!/reminders/i.test(p.$('[data-go="plan"]').textContent), 'Today Test plan tile makes no reminder promise');
+  // An overdue test reads the same everywhere
+  { const NC = p.w.NC, m = NC.M(), keep = { b: m.birthDate, r: m.results, d: m.plannedDate };
+    m.birthDate = NC.iso(NC.addDays(NC.today(), -100)); m.results = []; m.plannedDate = null;
+    const due = NC.addDays(NC.parse(m.birthDate), 42), short = NC.fmtShort(due), full = NC.fmt(due), sameYear = due.getFullYear() === NC.today().getFullYear();
+    NC.go('prep'); await wait(); ok(/Now/.test(p.txt()) && !p.txt().includes(short), 'Get ready: an overdue test day says "Now", like Today');
+    NC.go('plan'); await wait(); const vis = p.w.document.querySelector('.act-card').textContent;
+    ok(/Overdue/.test(vis) && !/Guideline date/.test(vis), 'Test plan: an overdue visit is marked Overdue, not Guideline date');
+    ok(vis.includes(sameYear ? short : full) && (sameYear ? !vis.includes(full) : true), 'Test plan: the visit date has no year when it is this year');
+    m.birthDate = keep.b; m.results = keep.r; m.plannedDate = keep.d; }
   const sel = p.$('select[data-lang]') || (p.w.NC.go('settings'), await wait(), p.$('select[data-lang]'));
   sel.value = 'hi'; sel.dispatchEvent(new p.w.Event('change')); await wait(700);
   ok(db.st.profiles[db.st.users['priya@example.com'].id].lang === 'hi', 'language choice saved to her profile');
