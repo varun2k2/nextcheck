@@ -106,14 +106,23 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   q.$('#f-consent').checked = true; await q.submit('#s3-form'); await wait(60);
   ok(/in an hour/.test(q.txt()) && !/Could not create/.test(q.txt()), 'email limit reached: tells her to wait an hour or use Google');
   db.st.rateLimit = false;
-  // 2c. Forgot password: says "on its way" only when it was really sent
-  const forgot = async (setup) => { setup(); const w = await page(db); await w.click('[data-action="to-login"][data-role="mother"]'); w.set('#f-lemail', 'priya@example.com'); await w.click('[data-action="forgot"]'); await wait(60); return w.txt(); };
-  let tx = await forgot(() => { db.st.rateLimit = false; db.st.resetFail = false; });
-  ok(/reset link is on its way/.test(tx) && db.st.resets.includes('priya@example.com'), 'forgot password: link sent, says it is on its way');
-  tx = await forgot(() => { db.st.rateLimit = true; });
-  ok(/in an hour/.test(tx) && !/on its way/.test(tx), 'forgot password: email limit reached says wait an hour');
-  tx = await forgot(() => { db.st.rateLimit = false; db.st.resetFail = true; });
-  ok(/Could not send/.test(tx) && !/on its way/.test(tx), 'forgot password: other failure says it could not be sent');
+  // 2c. Forgot password has its own screen: email, Send reset link, then Check your email
+  const toForgot = async (role, typed) => { const w = await page(db); await w.click(`[data-action="to-login"][data-role="${role}"]`); if (typed) w.set('#f-lemail', typed); await w.click('[data-action="forgot"]'); await wait(40); return w; };
+  { db.st.rateLimit = false; db.st.resetFail = false; db.st.resets = [];
+    let w = await toForgot('mother', 'priya@example.com');
+    ok(w.route() === 'forgot' && !!w.$('#forgot-form'), 'Forgot password opens its own screen');
+    ok(w.$('#f-femail').value === 'priya@example.com' && db.st.resets.length === 0, 'the email typed on Log in is carried over, nothing sent yet');
+    w.set('#f-femail', 'not-an-email'); await w.submit('#forgot-form'); await wait(40);
+    ok(!w.$('#e-femail').hidden && db.st.resets.length === 0, 'a wrong email is refused and nothing is sent');
+    w.set('#f-femail', 'priya@example.com'); await w.submit('#forgot-form'); await wait(60);
+    ok(w.route() === 'forgot' && /Check your email/.test(w.txt()) && /priya@example.com/.test(w.txt()) && db.st.resets.join() === 'priya@example.com', 'link sent: screen says Check your email with her address');
+    await w.click('[data-action="to-login"]'); ok(w.route() === 'login', 'Back to log in returns to Log in');
+    db.st.rateLimit = true; w = await toForgot('mother', 'priya@example.com'); await w.submit('#forgot-form'); await wait(60);
+    ok(!!w.$('#forgot-form') && /in an hour/.test(w.txt()) && !/Check your email/.test(w.txt()), 'email limit reached: stays on the form and says wait an hour');
+    db.st.rateLimit = false; db.st.resetFail = true; w = await toForgot('mother', 'priya@example.com'); await w.submit('#forgot-form'); await wait(60);
+    ok(!!w.$('#forgot-form') && /Could not send/.test(w.txt()) && !/Check your email/.test(w.txt()), 'other failure: stays on the form and says it could not be sent');
+    db.st.resetFail = false; w = await toForgot('clinician', ''); w.set('#f-femail', 'doc@example.com'); await w.submit('#forgot-form'); await wait(60);
+    await w.click('[data-action="to-login"]'); ok(w.route() === 'login' && /care team account|Care team/.test(w.txt()) && w.$('[data-action="auth-role"][data-role="clinician"][aria-selected="true"]'), 'care team: same screen, and Back returns to the care team log in'); }
   db.st.resetFail = false; db.st.rateLimit = false;
   // 2d. Reset link opened: the new-password sheet appears, checks length, saves
   { const w = await page(db); db.st.authCb('PASSWORD_RECOVERY', null); await wait(400);

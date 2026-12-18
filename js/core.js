@@ -195,6 +195,7 @@
   const findMother = id => cohort().find(x => x.id === id);
 
   /* ---------- Accounts ---------- */
+  let forgotSent = '', forgotEmail = '';   // Forgot password screen: the address it was sent to, and the email carried over from Log in
   function startSignup(extra = {}) { S.draft = { step: 1, ...extra }; S.authRole = 'mother'; save(); go('signup'); }
   // Last sign-up step done: with Google she is already signed in, so her rows are made now;
   // with email and password, Supabase first emails a confirmation link and her rows are made when she comes back.
@@ -277,6 +278,17 @@
     'check-email': { bare: true, html: () => authShell(`<div class="stack"><header class="auth-head"><span class="share-ic">${ms('mark_email_unread')}</span><h1 class="h-screen">${t('ce_title')}</h1></header>
         <p>${t('ce_body', { e: esc(S.draft?.email || '') })}</p><p class="small muted">${t('ce_hint')}</p>
         <button class="btn btn-secondary btn-block" data-action="to-login" data-role="${S.authRole}">${t('w_login')}</button></div>`) },
+
+    // Forgot password: email -> Send reset link -> Check your email. Care team uses it too (English only, like their other screens).
+    forgot: { bare: true, html: () => { const clin = S.authRole === 'clinician', X = (en, k) => clin ? en : t(k);
+      if (forgotSent) return authShell(`<div class="stack"><header class="auth-head"><span class="share-ic">${ms('mark_email_unread')}</span><h1 class="h-screen">${X('Check your email', 'ce_title')}</h1></header>
+        <p>${clin ? `If ${esc(forgotSent)} has an account, we sent a link to reset the password.` : t('fp_sent', { e: esc(forgotSent) })}</p><p class="small muted">${X('No email? Check your spam folder.', 'ce_hint')}</p>
+        <button class="btn btn-secondary btn-block" data-action="to-login" data-role="${S.authRole}">${X('Back to log in', 'fp_back')}</button></div>`);
+      return authShell(`<form id="forgot-form" class="stack" novalidate>
+        <header class="auth-head"><h1 class="h-screen">${X('Forgot your password?', 'fp_title')}</h1><p class="muted small">${X('Type your email and we will send you a link to choose a new one.', 'fp_sub')}</p></header>
+        ${field('f-femail', X('Email', 'f_email'), 'email', 'email', 'mail', forgotEmail, '', 'inputmode="email"')}
+        <button class="btn btn-primary btn-block" type="submit">${X('Send reset link', 'fp_btn')}</button>
+        <button type="button" class="btn btn-ghost btn-block" data-action="to-login" data-role="${S.authRole}">${X('Back to log in', 'fp_back')}</button></form>`); } },
 
     login: { bare: true, html: () => { const clin = S.authRole === 'clinician'; return authShell(`<form id="login-form" class="stack" novalidate>
         <header class="auth-head"><h1 class="h-screen">${clin ? 'Welcome back' : t('a_login_title')}</h1><p class="muted small">${clin ? 'Log in to see the mothers you follow up.' : t('a_login_sub')}</p></header>
@@ -542,6 +554,13 @@
     v.querySelectorAll('select[data-lang]').forEach(s => s.onchange = () => { S.lang = s.value; save(); render(); });
     document.querySelectorAll('#topbar select[data-lang]').forEach(s => s.onchange = () => { S.lang = s.value; save(); render(); });
 
+    if (f('forgot-form')) f('forgot-form').onsubmit = async e => {
+      e.preventDefault(); showErr('e-femail', ''); const clin = S.authRole === 'clinician', email = f('f-femail').value.trim().toLowerCase(); forgotEmail = email;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showErr('e-femail', clin ? 'Enter a valid email.' : t('e_email'));
+      busy(true); let r; try { r = await DB.resetPw(email); } catch (x) { r = { error: { message: 'failed' } }; } finally { busy(false); }
+      if (r.error) return showErr('e-femail', r.error.message === 'rate' ? t('e_rate_reset') : t('e_reset'));
+      forgotSent = email; render();
+    };
     if (f('login-form')) f('login-form').onsubmit = async e => {
       e.preventDefault(); showErr('e-login', '');
       const email = f('f-lemail').value.trim().toLowerCase(), pw = f('f-lpw').value, clin = S.authRole === 'clinician';
@@ -722,11 +741,7 @@
     'auth-role': a => { S.authRole = a.dataset.role; save(); render(); },
     page: a => { S.lastRoute = route; go(a.dataset.page); },
     eye: a => { const i = document.getElementById(a.dataset.for), show = i.type === 'password'; i.type = show ? 'text' : 'password'; a.querySelector('.ms').textContent = show ? 'visibility_off' : 'visibility'; },
-    forgot: async () => { const i = document.getElementById('f-lemail'), email = (i?.value || '').trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { i?.focus(); return showErr('e-login', S.authRole === 'clinician' ? 'Type your email above first.' : t('e_email_first')); }
-      busy(true); let r; try { r = await DB.resetPw(email); } catch (e) { r = { error: { message: 'failed' } }; } finally { busy(false); }
-      if (r.error) return showErr('e-login', r.error.message === 'rate' ? t('e_rate_reset') : t('e_reset'));
-      toast(S.authRole === 'clinician' ? 'If that email has an account, a reset link is on its way.' : t('reset_sent')); },
+    forgot: () => { const i = document.getElementById('f-lemail'); forgotEmail = (i?.value || '').trim(); forgotSent = ''; go('forgot'); },
     google: () => googleSignIn(),
     sso: () => toast('Hospital login is not available yet. Use your email and password.'),
     'step-back': () => { S.draft.step = Math.max(1, S.draft.step - 1); save(); render(); },
