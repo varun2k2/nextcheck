@@ -111,6 +111,14 @@ ok(!!(await as('anon', `insert into error_logs (message) values (repeat('x', 100
 await as('m2', 'select delete_my_account()');
 const left = (await as(null, `select (select count(*) from profiles where id = '${U.m2}') + (select count(*) from results where mother_id = '${U.m2}') + (select count(*) from clinic_links where mother_id = '${U.m2}') n`)).rows[0].n;
 ok(Number(left) === 0, 'delete my account removes all her rows and links');
+// India's "today": the app picks dates in India time, the database runs in UTC. From midnight to 5:30 am IST the two dates differ,
+// and a baby born "today" used to be refused ("Could not save" on sign-up step 3).
+{ const r = await as('m1', `select public.india_date('2026-12-18 20:37:00+00'::timestamptz) = date '2026-12-19' as ok`);
+  ok(r.rows?.[0]?.ok === true, "india_date: 20:37 UTC on 18 Dec is already 19 Dec in India");
+  const today = await as('m1', `insert into pregnancies (mother_id, baby_birth_date, gdm_treatment) values (auth.uid(), public.india_date(now()), 'Diet') returning id`);
+  ok(!today.error, "a baby born today (India date) can be saved, even before 5:30 am IST");
+  const tomorrow = await as('m1', `insert into pregnancies (mother_id, baby_birth_date, gdm_treatment) values (auth.uid(), public.india_date(now()) + 1, 'Diet')`);
+  ok(!!tomorrow.error, "a birth date after India's today is still refused"); }
 ok((await as('m1', 'select delete_my_account()')).error === undefined && true, 'delete function callable');
 
 console.log(`\n${pass} PASS, ${fail} FAIL`);

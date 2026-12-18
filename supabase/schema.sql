@@ -6,6 +6,12 @@
 --   Care notes: that clinic only. Visit questions and test-day prep: the mother only.
 
 
+-- ---------- India's calendar ----------
+-- The app picks dates in India time, but the database runs in UTC. From midnight to 5:30 am IST the two "today"s differ,
+-- so a check against current_date refused a baby born "today". Date rules use the India date instead.
+create or replace function public.india_date(ts timestamptz) returns date
+language sql immutable as $$ select (ts at time zone 'Asia/Kolkata')::date $$;
+
 -- ---------- Tables ----------
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -38,12 +44,16 @@ create table if not exists public.clinicians (
 create table if not exists public.pregnancies (
   id uuid primary key default gen_random_uuid(),
   mother_id uuid not null references public.profiles (id) on delete cascade,
-  baby_birth_date date not null check (baby_birth_date <= current_date),
+  baby_birth_date date not null check (baby_birth_date <= public.india_date(now())),
   gdm_treatment text not null check (gdm_treatment in ('Diet', 'Tablets', 'Insulin', 'Not sure')),
   hospital text,
   status text not null default 'active' check (status in ('active', 'paused', 'closed')),
   created_at timestamptz not null default now()
 );
+
+-- Existing databases keep the old rule: swap it for the India-date rule (safe to re-run).
+alter table public.pregnancies drop constraint if exists pregnancies_baby_birth_date_check;
+alter table public.pregnancies add constraint pregnancies_baby_birth_date_check check (baby_birth_date <= public.india_date(now()));
 
 create table if not exists public.tests (
   id uuid primary key default gen_random_uuid(),
