@@ -164,6 +164,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
 
   // 6. Language: Hindi saved to her profile
   p.w.NC.go('settings'); await wait(); ok(!/pregnant again/i.test(p.txt()) && !p.$('[data-go="pregnant"]'), 'Settings has no pregnant-again row');
+  p.w.NC.go('page-terms'); await wait(); ok(!/remind/i.test(p.txt()), 'Terms page does not say NextCheck reminds her');
   // Add my result: the four answers carry real icons, not blank shapes
   p.w.NC.go('result'); await wait(); ok(p.w.document.querySelectorAll('.answer-grid .choice .ms').length === 4 && !p.$('.answer-grid .shp'), 'Add my result: each answer card has an icon');
   // Reminders are not switched on: no fake "Sent" list, no promises on Pick a day or the Today tile
@@ -240,6 +241,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   ok(p.$('#f-birth').value && p.$('input[name=treat][value=Insulin]').checked, 'baby step is prefilled from the QR');
   await p.submit('#s2-form'); p.$('#f-consent').checked = true; await p.submit('#s3-form');
   ok(/Share with your clinic|clinic/i.test(p.txt()) && p.$('[data-action="share-clinic"][data-yes="1"]'), 'QR sign-up asks to share with the clinic');
+  ok(!/remind/i.test(p.txt()), 'the share question does not promise reminders');
   await p.click('[data-action="share-clinic"][data-yes="1"]'); await wait(80);
   const anita = db.st.users['anita@gmail.com'].id;
   ok(p.route() === 'home' && db.st.links[anita] && db.st.qrs[code].used === anita, 'she shares; clinic linked and QR marked used');

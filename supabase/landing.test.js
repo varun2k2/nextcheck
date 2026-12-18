@@ -16,6 +16,7 @@ async function open(lang) {
   ok(d.querySelectorAll('.lp-steps li').length === 3 && d.querySelectorAll('.lp-feat').length === 5 && d.querySelectorAll('.lp-checks li').length === 4, '3 steps, 5 features, 4 privacy points');
   ok(!/pregnant again/i.test(d.body.textContent), 'no "Pregnant again" on the landing page');
   ok(!/test reminders here by SMS/.test(d.body.textContent), 'landing page makes no reminder promise');
+  ok(!/reminds? you|and reminds/i.test(d.body.textContent), 'landing page does not say NextCheck reminds her');
   ok(/2018 guideline/.test(txt) && /19 to 54/.test(txt) && /does not diagnose/.test(txt), 'facts and the not-a-diagnosis note show');
   ok(!/lp_[a-z0-9_]+/.test(txt), 'no raw word keys on the page');
   ok(d.querySelectorAll('h1').length === 1, 'exactly one main heading');
