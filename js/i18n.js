@@ -26,6 +26,8 @@ window.NC_TEXT = {
   a_google: ['Continue with Google', 'Google से जारी रखें'],
   a_or_email: ['or with email', 'या ईमेल से'],
   a_google_as: ['Signed in with Google as {e}', 'Google से {e} के रूप में साइन इन'],
+  a_switch: ['Use a different account', 'दूसरा खाता इस्तेमाल करें'],
+  switched: ['Signed out. Choose an account to continue.', 'साइन आउट हो गया। आगे बढ़ने के लिए खाता चुनें।'],
   f_name: ['Your first name', 'आपका पहला नाम'],
   f_email: ['Email', 'ईमेल'],
   f_pw: ['Password', 'पासवर्ड'],

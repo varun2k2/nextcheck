@@ -159,3 +159,6 @@ body[data-route="welcome"] #view { padding: 0; }
   .lp-split { grid-template-columns: 1fr 1fr; }
   .lp-sec { padding: 72px 0; }
 }
+
+/* Sign-up: switch away from the wrong Google account */
+.switch-acct { align-self: flex-start; margin-top: -8px; }

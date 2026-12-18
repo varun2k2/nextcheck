@@ -299,7 +299,7 @@
       let body = '';
       if (d.step === 1) body = `<form id="s1-form" class="stack" novalidate>
           <header class="auth-head"><h1 class="h-screen">${t('a_create_title')}</h1><p class="muted small">${t('a_create_sub')}</p></header>${banner}
-          ${d.google ? `<div class="g-done">${GOOGLE}<span>${t('a_google_as', { e: esc(d.email) })}</span></div>${field('f-sname', t('f_name'), 'text', 'given-name', 'person', d.name || '')}`
+          ${d.google ? `<div class="g-done">${GOOGLE}<span>${t('a_google_as', { e: esc(d.email) })}</span></div><button type="button" class="btn btn-ghost btn-sm switch-acct" data-action="switch-account">${ms('swap_horiz')}${t('a_switch')}</button>${field('f-sname', t('f_name'), 'text', 'given-name', 'person', d.name || '')}`
             : `<button class="btn btn-google btn-block" type="button" data-action="google">${GOOGLE}<span>${t('a_google')}</span></button><div class="or"><span>${t('a_or_email')}</span></div>
                ${field('f-sname', t('f_name'), 'text', 'given-name', 'person', d.name || '')}${field('f-semail', t('f_email'), 'email', 'email', 'mail', d.email || '', '', 'inputmode="email"')}${field('f-spw', t('f_pw'), 'password', 'new-password', 'lock', '', t('f_pw_hint'))}`}
           <div class="field"><label for="f-mobile">${t('f_mobile')}</label><div class="input-icon phone">${ms('smartphone')}<span class="cc">+91</span><input id="f-mobile" class="input" inputmode="numeric" autocomplete="tel-national" maxlength="10" value="${esc(d.mobile || '')}"></div><span class="hint">${t('f_mobile_hint')}</span>${err('e-mobile')}</div>
@@ -726,6 +726,11 @@
     google: () => googleSignIn(),
     sso: () => toast('Hospital login is not available yet. Use your email and password.'),
     'step-back': () => { S.draft.step = Math.max(1, S.draft.step - 1); save(); render(); },
+    // Wrong Google account half-way through sign-up: sign it out and start step 1 again, keeping any QR details.
+    'switch-account': async () => { const d = S.draft || {}, keep = { step: 1 };
+      if (d.qrCode) for (const k of ['qrCode', 'clinicName', 'name', 'birth', 'treat', 'hosp']) if (d[k] != null) keep[k] = d[k];
+      busy(true); try { await DB.signOut(); } catch (e) { /* signed out locally anyway */ } finally { busy(false); }
+      S.draft = keep; savePrefs(); go('signup'); toast(t('switched')); },
     'share-clinic': a => { S.draft.share = !!a.dataset.yes; save(); finishSignup(); },
     'share-wa': () => { const m = M(); m.toldFamily = true; window.open('https://wa.me/?text=' + encodeURIComponent(waText()), '_blank', 'noopener'); if (SHELL.onShare) SHELL.onShare(); else render(); },
     // Get ready has no back arrow: Next goes to Pick a test day until one is picked, then to her home screen.

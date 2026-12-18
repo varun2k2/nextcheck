@@ -167,6 +167,15 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   await p.click('[data-action="google"]'); ok(db.st.googleCalled, 'Continue with Google starts the real Google sign-in');
   db.googleReturn('anita@gmail.com', 'Anita Kumar'); db.__prefs = p.prefs(); p = await page(db); await wait(80);
   ok(p.route() === 'signup' && /Signed in with Google as anita@gmail.com|anita@gmail.com/.test(p.txt()), 'back from Google, step 1 shows her Google email');
+  // Wrong Google account: switch to another one, QR details kept
+  const sw = p.$('[data-action="switch-account"]');
+  ok(!!sw, 'step 1 offers "Use a different account" after Google');
+  if (sw) {
+    await p.click(sw); await wait(60);
+    ok(!db.st.session && p.route() === 'signup' && !!p.$('[data-action="google"]') && !p.$('.g-done'), 'switching signs out and shows Google / email choices again');
+    ok(p.$('#f-sname').value === 'Anita' && p.w.NC.S.draft.qrCode === code && p.w.NC.S.draft.birth, 'QR details are kept after switching');
+    db.googleReturn('anita@gmail.com', 'Anita Kumar'); db.__prefs = p.prefs(); p = await page(db); await wait(80);
+  }
   p.set('#f-mobile', '9123456789'); p.$('#f-adult').checked = true; await p.submit('#s1-form');
   ok(p.$('#f-birth').value && p.$('input[name=treat][value=Insulin]').checked, 'baby step is prefilled from the QR');
   await p.submit('#s2-form'); p.$('#f-consent').checked = true; await p.submit('#s3-form');
