@@ -488,7 +488,7 @@
     'c-qr-show': { title: 'Discharge QR', back: 'c-home', clin: true, html: () => {
       const q = S.qrs.find(x => x.id === S.qrSel); if (!q) return '<p>Not found.</p>';
       const link = `${location.origin}${location.pathname}?qr=${q.id}`;
-      return `<div class="qr-box">${(window.NCQR && window.NCQR(link)) || qrSvg(q.id)}<p class="num code-big">${q.id}</p><p><b>For ${esc(q.name)}</b> · baby born ${fmtEn(parse(q.birthDate))} · ${esc(q.treatment)}</p><p class="small muted">Works once · expires ${fmtEn(parse(q.expires))} · ${esc(acct().clinicName || '')}</p></div>
+      return `<div class="qr-box">${(window.NCQR && window.NCQR(link)) || `<div class="qr-wait" role="status">${window.NCQR && window.NCQR.failed() ? 'Could not load the QR picture. Use the code below.' : 'Making the QR code…'}</div>`}<p class="num code-big">${q.id}</p><p><b>For ${esc(q.name)}</b> · baby born ${fmtEn(parse(q.birthDate))} · ${esc(q.treatment)}</p><p class="small muted">Works once · expires ${fmtEn(parse(q.expires))} · ${esc(acct().clinicName || '')}</p></div>
         <p class="small muted center">She scans this with her phone camera, or opens NextCheck and types the code under "I have a QR code from the hospital".</p>
         <button class="btn btn-secondary btn-block" data-action="copy-link" data-link="${esc(link)}">${ms('link')}Copy sign-up link</button>
         <button class="btn btn-secondary btn-block" data-action="c-print">Print</button>
@@ -529,6 +529,7 @@
   function go(r) { route = r; render(); window.scrollTo(0, 0); const v = document.getElementById('view'); if (v) v.focus({ preventScroll: true }); }
   function render() {
     if (!screen(route)) route = homeFor();
+    if (route.startsWith('c-') && window.NCQR && window.NCQR.load) window.NCQR.load();   // care team only: fetch the QR library in the background
     const sc = screen(route), top = document.getElementById('topbar');
     document.documentElement.lang = S.lang;
     const title = typeof sc.title === 'function' ? sc.title() : (sc.title || '');
@@ -548,8 +549,19 @@
   }
 
   /* ---------- Wiring for each screen ---------- */
+  // Landing page: sections ease in as they scroll into view. Skipped when the browser cannot watch scrolling or the person asked for less motion,
+  // so nothing is ever left hidden.
+  function landingMotion(v) {
+    if (!('IntersectionObserver' in window)) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+    v.querySelectorAll('.lp-sec h2, .lp-why p, .lp-steps li, .lp-feat, .lp-split > div, .lp-end .lp-in > *').forEach(el => {
+      el.classList.add('lp-reveal'); el.style.setProperty('--i', [...el.parentNode.children].indexOf(el) % 3); io.observe(el);
+    });
+  }
   function bind(v) {
     const f = id => v.querySelector('#' + id);
+    if (route === 'welcome') landingMotion(v);
     v.querySelectorAll('select[data-lang]').forEach(s => s.onchange = () => { S.lang = s.value; save(); render(); });
     document.querySelectorAll('#topbar select[data-lang]').forEach(s => s.onchange = () => { S.lang = s.value; save(); render(); });
 

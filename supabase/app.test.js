@@ -68,7 +68,7 @@ async function page(db, url = 'https://nextcheck.test/') {
   w.URL.createObjectURL = () => 'blob:x'; const aclick = w.HTMLAnchorElement.prototype.click; w.HTMLAnchorElement.prototype.click = function () { if (this.download) w.__download = this.download; else aclick.call(this); };
   if (!db.__origLoad) db.__origLoad = db.load; db.__w = w; db.load = async (...a) => { db.st.searchAtLoad = db.__w.location.search; return db.__origLoad(...a); };   // what the address bar holds when the session is read
   w.localStorage.setItem('nc3-a', JSON.stringify(db.__prefs || {}));
-  for (const f of ['js/i18n.js', 'js/core.js', 'js/shell-a.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
+  for (const f of ['js/qr.js', 'js/i18n.js', 'js/core.js', 'js/shell-a.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
   await wait(60);
   const $ = s => w.document.querySelector(s), txt = () => w.document.body.textContent.replace(/\s+/g, ' ');
   const click = async s => { const e = typeof s === 'string' ? $(s) : s; if (!e) throw new Error('missing ' + s); e.click(); await wait(); };
@@ -83,6 +83,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
 (async () => {
   const db = fakeDb();
 
+  ok(!/qrcode-generator|qrcode\.min\.js/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), 'the QR library is not loaded on every page');
   // 1. Welcome
   let p = await page(db);
   ok(p.route() === 'welcome', 'opens on Welcome when nobody is signed in');
@@ -163,6 +164,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   ok(p.route() === 'home', 'after saving a result, Today opens');
 
   // 6. Language: Hindi saved to her profile
+  ok(!p.w.document.querySelector('script[src*="qrcode-generator"]'), 'a mother never downloads the QR library');
   p.w.NC.go('settings'); await wait(); ok(!/pregnant again/i.test(p.txt()) && !p.$('[data-go="pregnant"]'), 'Settings has no pregnant-again row');
   p.w.NC.go('page-terms'); await wait(); ok(!/remind/i.test(p.txt()), 'Terms page does not say NextCheck reminds her');
   // Add my result: the four answers carry real icons, not blank shapes
@@ -217,6 +219,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   // 9. Discharge QR
   await p.click('[data-go="c-qr"]'); p.set('#f-qname', 'Anita'); await pickDay(p, '#cal-qbirth', 3); p.$('input[name=qtreat][value=Insulin]').checked = true; await p.submit('#qr-form'); await wait(60);
   const code = Object.keys(db.st.qrs)[0];
+  ok(!!p.w.document.querySelector('script[src*="qrcode-generator"]') && !!p.$('.qr-wait') && !p.$('.qr-box svg'), 'QR screen loads the QR library on demand and shows a waiting box until it is ready');
   ok(p.route() === 'c-qr-show' && p.txt().includes(code) && p.$('[data-action="copy-link"]').dataset.link.endsWith('?qr=' + code), 'QR code shows the code and its sign-up link');
   await p.click('[data-action="c-print"]'); ok(p.w.__printed, 'Print opens the print dialog');
   await p.click('[data-action="signout"]'); await wait(60);

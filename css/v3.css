@@ -175,3 +175,19 @@ body[data-route="welcome"] #view { padding: 0; }
   .lp-top .btn-sm { padding: 0 8px; }
   .lp-top .lang { padding-inline: 8px; }
 }
+
+/* Landing motion. Components.css already switches every animation and transition off for "reduce motion". */
+@keyframes lp-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes lp-pop { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
+@keyframes lp-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes lp-float-r { 0%, 100% { transform: rotate(18deg) translateY(0); } 50% { transform: rotate(18deg) translateY(10px); } }
+.lp-hero-text > * { animation: lp-rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+.lp-hero-text > :nth-child(2) { animation-delay: .07s; } .lp-hero-text > :nth-child(3) { animation-delay: .14s; }
+.lp-hero-text > :nth-child(4) { animation-delay: .21s; } .lp-hero-text > :nth-child(5) { animation-delay: .28s; }
+.lp-hero .fl-demo { animation: lp-pop .9s .25s cubic-bezier(.2, .8, .2, 1) both; }
+.lp-hero .fl-demo::before { animation: lp-float 6s ease-in-out infinite; }
+.lp-hero .fl-demo::after { animation: lp-float-r 7s ease-in-out -2s infinite; }
+.lp-reveal { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--i, 0) * 90ms); }
+.lp-reveal.in { opacity: 1; transform: none; }
+/* QR waiting box (care team) */
+.qr-wait { width: 200px; height: 200px; display: grid; place-items: center; padding: 16px; text-align: center; background: #fff; border: 1px dashed var(--line); border-radius: 12px; color: var(--ink-muted); font-size: var(--fs-sm); }

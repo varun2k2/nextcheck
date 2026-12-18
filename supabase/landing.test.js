@@ -1,9 +1,10 @@
 const { JSDOM } = require('jsdom'); const fs = require('fs'), path = require('path'); const root = process.argv[2];
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
 const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
-async function open(lang) {
+async function open(lang, opts = {}) {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<link[^>]*>/g, '');
   const w = new JSDOM(html, { url: 'https://nextcheck.test/', runScripts: 'outside-only', pretendToBeVisual: true }).window;
+  if (!opts.noIO) w.IntersectionObserver = class { constructor(cb) { this.cb = cb; w.__io = this; w.__els = []; } observe(el) { w.__els.push(el); } unobserve() {} disconnect() {} };
   w.scrollTo = () => {}; w.localStorage.setItem('nc3-a', JSON.stringify({ lang }));
   w.NCDB = { load: async () => ({ kind: 'none' }), onAuth: () => {}, log: async () => {}, session: async () => null };
   for (const f of ['js/i18n.js', 'js/core.js', 'js/shell-a.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
@@ -33,5 +34,13 @@ async function open(lang) {
   ok(enLeft.length === 0, 'no English section titles left in Hindi' + (enLeft.length ? ': ' + enLeft : ''));
   const css = fs.readFileSync(path.join(root, 'css/v3.css'), 'utf8');
   ok(/body\[data-route="welcome"\] \.app \{ max-width: none; \}/.test(css) && /@media \(min-width: 720px\)/.test(css), 'wide on desktop, single column on phones (CSS rules present)');
+  // Motion: sections fade in as they scroll into view; nothing stays hidden if the browser cannot observe scrolling
+  { const w = await open('en'), els = w.document.querySelectorAll('.lp-reveal');
+    ok(els.length >= 10 && [...els].every(e => !e.classList.contains('in')), 'landing: sections wait to be revealed (' + els.length + ' elements)');
+    ok(!w.document.querySelector('.lp-hero .lp-reveal'), 'landing: the hero is not hidden waiting for a scroll');
+    w.__io.cb(w.__els.map(el => ({ target: el, isIntersecting: true })), w.__io);
+    ok([...els].every(e => e.classList.contains('in')), 'landing: scrolling into view reveals them');
+    const w2 = await open('en', { noIO: true }); ok(w2.document.querySelectorAll('.lp-reveal').length === 0, 'landing: without scroll observing, everything stays visible'); }
+  ok(/@keyframes lp-rise/.test(css) && /\.lp-reveal\.in/.test(css) && /prefers-reduced-motion/.test(fs.readFileSync(path.join(root, 'css/components.css'), 'utf8')), 'landing: animation CSS present, and "reduce motion" switches animations off');
   console.log(`\n${pass} PASS, ${fail} FAIL`); process.exit(fail ? 1 : 0);
 })();
