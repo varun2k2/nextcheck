@@ -20,7 +20,7 @@ await db.exec(`
 `);
 await db.exec(schema);
 await db.exec(`
-  grant usage on schema public, auth, storage to authenticated;
+  grant usage on schema public, auth, storage to authenticated, anon; grant execute on function auth.uid() to anon;
   grant select, insert, update, delete on all tables in schema public to authenticated;
   grant execute on function auth.uid() to authenticated;
 `);
@@ -31,8 +31,8 @@ for (const id of Object.values(U)) await db.query('insert into auth.users (id) v
 
 // run SQL as a signed-in person (RLS applies), or as admin
 const as = async (who, sql, params = []) => {
-  await db.exec(`reset role; select set_config('test.uid', '${who ? U[who] : ''}', false);`);
-  if (who) await db.exec('set role authenticated');
+  await db.exec(`reset role; select set_config('test.uid', '${who && who !== 'anon' ? U[who] : ''}', false);`);
+  if (who) await db.exec(who === 'anon' ? 'set role anon' : 'set role authenticated');
   try { return { rows: (await db.query(sql, params)).rows }; }
   catch (e) { return { error: e.message, rows: [] }; }
   finally { await db.exec('reset role'); }
@@ -95,6 +95,15 @@ ok((await as('m1', 'select link_clinic($1) n', ['WRONG1'])).rows[0].n === null, 
 const ccode = (await as('d1', 'select code from clinics')).rows[0].code;
 ok((await as('m2', 'select link_clinic($1) n', [ccode])).rows[0].n === "City Women's Hospital", 'self sign-up links with clinic code');
 ok(await count('d1', 'pregnancies') === 1, 'clinic now sees the mother who linked by code');
+
+// error logs
+ok(!(await as('anon', `insert into error_logs (screen, message) values ('welcome', 'test error before sign-in')`)).error, 'error log: visitor not signed in can write an error');
+ok(!(await as('m1', `insert into error_logs (source, screen, action, message) values ('database', 'result', 'save-result', 'insert failed')`)).error, 'error log: signed-in mother can write an error');
+ok((await as(null, `select user_id from error_logs where screen = 'result'`)).rows[0]?.user_id === U.m1, 'error log: row carries her id automatically');
+ok(!!(await as('m1', `insert into error_logs (user_id, message) values ('${U.m2}', 'pretend to be m2')`)).error, 'error log: cannot log under someone else');
+ok((await as('m1', 'select * from error_logs')).error || (await as('m1', 'select * from error_logs')).rows.length === 0, 'error log: mother cannot read error logs');
+ok((await as('d1', 'select * from error_logs')).error || (await as('d1', 'select * from error_logs')).rows.length === 0, 'error log: clinician cannot read error logs');
+ok(!!(await as('anon', `insert into error_logs (message) values (repeat('x', 1001))`)).error, 'error log: over-long message refused');
 
 // delete account
 await as('m2', 'select delete_my_account()');

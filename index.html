@@ -4,41 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NextCheck</title>
-<meta name="description" content="Your follow-up sugar tests after pregnancy diabetes: which test, when, where, with help from family.">
-<meta name="theme-color" content="#0c0c09">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<meta name="description" content="NextCheck prototype: follow-up sugar tests for mothers who had gestational diabetes, with a care team view. English and Hindi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Open+Sans:wght@400;500;600;700&family=Inconsolata:wght@500;600&display=swap">
-<link rel="stylesheet" href="design-system/tokens.css">
-<link rel="stylesheet" href="design-system/components.css">
-<style>
-  #view:focus { outline: none; }
-  .welcome { justify-content: center; gap: var(--sp-5); }
-  .guide h3 { font-family: var(--font-display); font-size: var(--fs-lg); margin: 0; }
-  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: var(--fs-sm); }
-  .kv dt { color: var(--ink-muted); } .kv dd { margin: 0; font-weight: 600; }
-  .notice { margin: 0 auto; max-width: var(--app-max); }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@600&family=Noto+Serif+Devanagari:wght@600&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Spline+Sans+Mono:wght@500;600&family=Roboto:wght@400;500&family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,400..500,0..1&display=block">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/theme-stitch.css">
+<link rel="stylesheet" href="css/v3.css">
 </head>
 <body>
 <div class="app">
-  <header class="topbar" id="topbar" hidden></header>
-  <main id="view" class="screen" tabindex="-1" aria-live="polite">
-    <div class="stack" aria-label="Loading">
-      <div class="skel" style="height:28px;width:60%"></div>
-      <div class="skel" style="height:200px"></div>
-      <div class="skel" style="height:64px"></div>
-    </div>
-  </main>
+  <header class="topbar" id="topbar"></header>
+  <div id="subnav" hidden></div>
+  <main id="view" class="screen" tabindex="-1"></main>
   <nav class="bottomnav" id="bottomnav" aria-label="Main" hidden></nav>
 </div>
 <div id="overlay"></div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script src="js/shell-a.js"></script>
 </body>
 </html>

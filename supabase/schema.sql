@@ -123,6 +123,25 @@ create table if not exists public.reminders (
   status text not null default 'scheduled' check (status in ('scheduled', 'sent', 'failed', 'cancelled'))
 );
 
+-- Error log: the app writes one row per error it catches (screen crash, failed save, failed sign-in).
+-- Anyone using the app can add a row, even before signing in; no one can read rows through the app.
+-- Read them in the dashboard: Table Editor > error_logs. No health values are written here.
+create table if not exists public.error_logs (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  user_id uuid default auth.uid() references auth.users (id) on delete set null,
+  source text not null default 'app' check (source in ('app', 'auth', 'database', 'storage', 'reminder')),
+  severity text not null default 'error' check (severity in ('error', 'warning')),
+  screen text check (char_length(screen) <= 100),          -- route, e.g. 'signup' or 'c-record'
+  action text check (char_length(action) <= 100),          -- what was being done, e.g. 'save-result'
+  message text not null check (char_length(message) <= 1000),
+  detail text check (char_length(detail) <= 4000),         -- stack trace or error code
+  app_version text check (char_length(app_version) <= 40),
+  language text check (char_length(language) <= 5),
+  user_agent text check (char_length(user_agent) <= 300)
+);
+create index if not exists error_logs_created_at on public.error_logs (created_at desc);
+
 -- ---------- Helper checks (run with owner rights so RLS rules can use them) ----------
 create or replace function public.my_clinic() returns uuid
 language sql stable security definer set search_path = public as $$
@@ -140,7 +159,7 @@ $$;
 -- ---------- Row-level security ----------
 do $$ declare t text; begin
   foreach t in array array['profiles','clinics','clinicians','pregnancies','tests','results','clinic_links',
-                           'discharge_qrs','visit_questions','prep','care_notes','reminders'] loop
+                           'discharge_qrs','visit_questions','prep','care_notes','reminders','error_logs'] loop
     execute format('alter table public.%I enable row level security', t);
   end loop;
 end $$;
@@ -193,6 +212,11 @@ create policy notes_clinic_add on public.care_notes for insert
   with check (clinic_id = public.my_clinic() and author_id = auth.uid() and public.clinic_sees(mother_id));
 
 create policy reminders_own_read on public.reminders for select using (mother_id = auth.uid());
+
+-- error logs: write-only from the app; a signed-in person can only log under their own id
+create policy error_logs_add on public.error_logs for insert to anon, authenticated
+  with check (user_id is null or user_id = auth.uid());
+grant insert on public.error_logs to anon, authenticated;
 
 -- ---------- Actions that cross people (owner rights, each checks the caller) ----------
 
@@ -262,7 +286,8 @@ begin
   delete from auth.users where id = auth.uid();
 end $$;
 
-revoke all on function public.delete_my_account() from public, anon;
+revoke all on function public.join_or_create_clinic(text, text, text), public.read_qr(text), public.use_qr(text, boolean),
+  public.link_clinic(text), public.my_shared_clinic(), public.delete_my_account() from public, anon;
 grant execute on function public.join_or_create_clinic(text, text, text), public.read_qr(text), public.use_qr(text, boolean),
   public.link_clinic(text), public.my_shared_clinic(), public.delete_my_account() to authenticated;
 
