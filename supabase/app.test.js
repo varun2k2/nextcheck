@@ -68,7 +68,7 @@ async function page(db, url = 'https://nextcheck.test/') {
   w.URL.createObjectURL = () => 'blob:x'; const aclick = w.HTMLAnchorElement.prototype.click; w.HTMLAnchorElement.prototype.click = function () { if (this.download) w.__download = this.download; else aclick.call(this); };
   if (!db.__origLoad) db.__origLoad = db.load; db.__w = w; db.load = async (...a) => { db.st.searchAtLoad = db.__w.location.search; return db.__origLoad(...a); };   // what the address bar holds when the session is read
   w.localStorage.setItem('nc3-a', JSON.stringify(db.__prefs || {}));
-  for (const f of ['js/qr.js', 'js/i18n.js', 'js/core.js', 'js/shell-a.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
+  for (const f of ['js/qr.js', 'js/art.js', 'js/i18n.js', 'js/core.js', 'js/shell-a.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
   await wait(60);
   const $ = s => w.document.querySelector(s), txt = () => w.document.body.textContent.replace(/\s+/g, ' ');
   const click = async s => { const e = typeof s === 'string' ? $(s) : s; if (!e) throw new Error('missing ' + s); e.click(); await wait(); };
@@ -202,6 +202,10 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   p.w.NC.go('plan'); await wait();   // a signed-in screen is open
   db.st.session = null; db.st.authCb('SIGNED_OUT', null); await wait(120);   // she logs out in another tab
   ok(p.route() === 'welcome' && !/Could not load/.test(p.txt()), 'log-out done in another tab: this tab goes to the landing page, not "Could not load"');
+  db.st.session = 'priya@example.com'; db.st.authCb('SIGNED_IN', {}); await wait(120);   // she logs in from another tab while this one shows the landing page
+  ok(p.route() === 'home', 'log-in done in another tab: the landing page opens Today too');
+  db.st.session = null; db.st.authCb('SIGNED_OUT', null); await wait(120);
+  ok(p.route() === 'welcome', 'back on the landing page after logging out again');
 
   // 8. Care team: sign up, confirm, verification pending
   await p.click('[data-action="to-login"][data-role="clinician"]'); await p.click('[data-action="to-csignup"]');

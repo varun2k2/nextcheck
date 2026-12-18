@@ -255,10 +255,10 @@
           <div class="lp-hero-text"><p class="lp-kicker">${t('lp_kicker')}</p><h1>${t('w_title')}</h1><p class="lead">${t('w_lead')}</p>${ctas}
             <button class="btn btn-ghost lp-qr" data-go="qr-pick">${ms('qr_code_scanner')}${t('w_qr')}</button>
             ${S.lang === 'hi' ? `<p class="small muted">${t('draft_hi')}</p>` : ''}</div>
-          <div class="fl-demo" aria-hidden="true"><div><small>${t('w_demo_over')}</small><strong>${t('w_demo_days')}</strong><small>${t('w_demo_under')}</small></div></div>
+          <div class="fl-demo"><figure class="lp-art">${window.NCART ? window.NCART.hero(t('lp_img1_alt')) : ''}</figure><div class="lp-badge" aria-hidden="true"><small>${t('w_demo_over')}</small><strong>${t('w_demo_days')}</strong><small>${t('w_demo_under')}</small></div></div>
         </div></section>
         <section class="lp-sec"><div class="lp-in"><h2>${t('lp_why_t')}</h2>
-          <div class="lp-why"><p>${t('lp_why_1')}</p><p><b>${t('lp_why_2')}</b></p><p>${t('lp_why_3')}</p></div></div></section>
+          <div class="lp-why-grid"><div class="lp-why"><p>${t('lp_why_1')}</p><p><b>${t('lp_why_2')}</b></p><p>${t('lp_why_3')}</p></div><figure class="lp-art2">${window.NCART ? window.NCART.why(t('lp_img2_alt')) : ''}</figure></div></div></section>
         <section class="lp-sec lp-tint"><div class="lp-in"><h2>${t('lp_how_t')}</h2>
           <ol class="lp-steps">${['lp_s1', 'lp_s2', 'lp_s3'].map((k, i) => `<li><span class="lp-num" aria-hidden="true">${i + 1}</span><div><h3>${t(k + '_t')}</h3><p>${t(k + '_b')}</p></div></li>`).join('')}</ol></div></section>
         <section class="lp-sec"><div class="lp-in"><h2>${t('lp_feat_t')}</h2>
@@ -555,7 +555,7 @@
     if (!('IntersectionObserver' in window)) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
-    v.querySelectorAll('.lp-sec h2, .lp-why p, .lp-steps li, .lp-feat, .lp-split > div, .lp-end .lp-in > *').forEach(el => {
+    v.querySelectorAll('.lp-sec h2, .lp-why p, .lp-art2, .lp-steps li, .lp-feat, .lp-split > div, .lp-end .lp-in > *').forEach(el => {
       el.classList.add('lp-reveal'); el.style.setProperty('--i', [...el.parentNode.children].indexOf(el) % 3); io.observe(el);
     });
   }
@@ -821,11 +821,14 @@
     } catch (e) { clean(); route = 'welcome'; render(); toast(t('e_load')); }
   }
   screens.loading = { bare: true, html: () => `<div class="st-loading" role="status"><span class="spinner" aria-hidden="true"></span><p class="muted">${t('loading')}</p></div>` };
-  // She logged in from another tab while this one still shows Log in: open her home screen instead of staying on Log in.
+  // She logged in from another tab while this one still shows a signed-out screen (landing, Log in, Forgot password...): open her home screen.
+  // Sign-up is left alone so nothing she is typing is lost, and half-finished accounts are ignored (only a finished mother or care team account counts).
+  const OPEN_ON_SIGN_IN = ['welcome', 'login', 'forgot', 'check-email', 'qr-pick'];
   let loginBusy = false;
   async function otherTabSignIn() {
-    if (route !== 'login' || loginBusy) return;
-    try { const res = await DB.load(); if (route === 'login' && (res.kind === 'mother' || res.kind === 'clinician')) { apply(res); go(res.kind === 'clinician' ? 'c-home' : 'home'); } } catch (e) { /* stay on Log in */ }
+    if (!OPEN_ON_SIGN_IN.includes(route) || loginBusy) return;
+    const from = route;
+    try { const res = await DB.load(); if (route === from && (res.kind === 'mother' || res.kind === 'clinician')) { apply(res); go(res.kind === 'clinician' ? 'c-home' : 'home'); } } catch (e) { /* stay on Log in */ }
   }
   // She logged out in another tab (or her session ended) while this tab shows a signed-in screen: go to the landing page, not an error.
   const SIGNED_OUT_SCREENS = ['welcome', 'login', 'signup', 'forgot', 'check-email', 'qr-pick', 'page-privacy', 'page-terms', 'c-signup', 'loading'];

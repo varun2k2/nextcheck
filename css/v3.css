@@ -191,3 +191,42 @@ body[data-route="welcome"] #view { padding: 0; }
 .lp-reveal.in { opacity: 1; transform: none; }
 /* QR waiting box (care team) */
 .qr-wait { width: 200px; height: 200px; display: grid; place-items: center; padding: 16px; text-align: center; background: #fff; border: 1px dashed var(--line); border-radius: 12px; color: var(--ink-muted); font-size: var(--fs-sm); }
+
+/* Landing illustrations (js/art.js): hero arch frame with the "42 days" badge, and a second drawing beside "Why this test matters".
+   Every animation and transition is switched off by "reduce motion" in components.css. */
+.art { display: block; width: 100%; height: 100%; }
+.art * { transform-box: fill-box; transform-origin: center; }
+.lp-hero .fl-demo { width: min(100%, 300px); height: auto; aspect-ratio: 2 / 3; margin: 12px auto; place-items: stretch; }
+.lp-hero .fl-demo::before { width: 96px; height: 96px; left: -34px; top: 8%; z-index: 0; }
+.lp-hero .fl-demo::after { width: 72px; height: 72px; right: -22px; bottom: 10%; z-index: 0; }
+.lp-art { position: relative; z-index: 1; margin: 0; width: 100%; height: 100%; border-radius: 999px 999px 32px 32px; overflow: hidden; box-shadow: 0 18px 40px rgba(0, 69, 73, .22); }
+.lp-hero .fl-demo > .lp-badge { position: absolute; z-index: 2; right: auto; left: -8px; bottom: 30px; width: 116px; height: 116px; box-shadow: 0 10px 24px rgba(0, 69, 73, .3); border: 3px solid #fff; animation: lp-pulse 4.5s ease-in-out infinite; }
+.lp-badge small { font-size: .68rem; line-height: 1.2; padding: 0 8px; }
+.lp-hero .lp-badge strong { font-size: 1.45rem; margin: 1px 0; }
+.lp-why-grid { display: grid; gap: 28px; align-items: start; }
+.lp-art2 { margin: 0; justify-self: center; width: min(100%, 300px); aspect-ratio: 4 / 5; border-radius: 28px; overflow: hidden; box-shadow: 0 14px 34px rgba(0, 69, 73, .18); }
+@media (min-width: 720px) { .lp-why-grid { grid-template-columns: 1.4fr 1fr; gap: 56px; } .lp-hero .fl-demo { width: min(100%, 340px); margin: 0 auto; } }
+@keyframes lp-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes a-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes a-wave { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(18deg); } }
+@keyframes a-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
+@keyframes a-heartup { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-64px) scale(1.15); } }
+@keyframes a-twinkle { 0%, 100% { opacity: .35; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes a-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+@keyframes a-sunpulse { 0%, 100% { transform: scale(.96); } 50% { transform: scale(1.05); } }
+@keyframes a-cheek { 0%, 100% { opacity: .45; } 50% { opacity: .8; } }
+@keyframes a-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes a-kick { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(14deg); } }
+@keyframes a-drift { 0%, 100% { transform: translateX(-18px); } 50% { transform: translateX(18px); } }
+.a-mom, .a-mom2 { animation: a-breathe 5s ease-in-out infinite; }
+.a-baby { animation: a-breathe 3.6s ease-in-out -1s infinite; }
+.a-wave { transform-origin: 0% 100%; animation: a-wave 1.3s ease-in-out infinite; }
+.a-blink { animation: a-blink 5s infinite; }
+.a-heart { opacity: 0; animation: a-heartup 4s ease-in infinite; } .a-h2 { animation-delay: -2s; }
+.a-spark { animation: a-twinkle 2.6s ease-in-out infinite; } .a-s2 { animation-delay: -1.3s; }
+.a-leaf { transform-origin: 0% 100%; animation: a-sway 6s ease-in-out infinite; } .a-leaf-r { transform-origin: 100% 100%; animation-delay: -3s; }
+.a-sun { animation: a-sunpulse 6s ease-in-out infinite; }
+.a-cheek { animation: a-cheek 3s ease-in-out infinite; }
+.a-bob { animation: a-bob 2.6s ease-in-out infinite; }
+.a-leg { transform-origin: 50% 0%; animation: a-kick 1.2s ease-in-out infinite; } .a-leg2 { animation-delay: -.6s; }
+.a-cloud { animation: a-drift 16s ease-in-out infinite; } .a-c2 { animation-duration: 22s; animation-delay: -8s; }

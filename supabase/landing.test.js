@@ -7,7 +7,7 @@ async function open(lang, opts = {}) {
   if (!opts.noIO) w.IntersectionObserver = class { constructor(cb) { this.cb = cb; w.__io = this; w.__els = []; } observe(el) { w.__els.push(el); } unobserve() {} disconnect() {} };
   w.scrollTo = () => {}; w.localStorage.setItem('nc3-a', JSON.stringify({ lang }));
   w.NCDB = { load: async () => ({ kind: 'none' }), onAuth: () => {}, log: async () => {}, session: async () => null };
-  for (const f of ['js/i18n.js', 'js/core.js', 'js/shell-a.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
+  for (const f of ['js/art.js', 'js/i18n.js', 'js/core.js', 'js/shell-a.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
   await wait(80); return w;
 }
 (async () => {
@@ -42,5 +42,14 @@ async function open(lang, opts = {}) {
     ok([...els].every(e => e.classList.contains('in')), 'landing: scrolling into view reveals them');
     const w2 = await open('en', { noIO: true }); ok(w2.document.querySelectorAll('.lp-reveal').length === 0, 'landing: without scroll observing, everything stays visible'); }
   ok(/@keyframes lp-rise/.test(css) && /\.lp-reveal\.in/.test(css) && /prefers-reduced-motion/.test(fs.readFileSync(path.join(root, 'css/components.css'), 'utf8')), 'landing: animation CSS present, and "reduce motion" switches animations off');
+  // Drawings: an animated mother-and-baby in the hero and a second one lower down, inline SVG (nothing to download), with words for screen readers in both languages
+  { const w = await open('en'), d = w.document, h = d.querySelector('.lp-hero svg.art-hero'), sec = d.querySelector('.lp-why-grid svg.art-why');
+    ok(h && h.getAttribute('role') === 'img' && h.getAttribute('aria-label').length > 10 && d.querySelectorAll('.lp-hero img, .lp-why-grid img').length === 0, 'landing: the hero shows the mother-and-baby drawing (inline, described for screen readers, no image files)');
+    ok(sec && sec.getAttribute('role') === 'img' && sec.getAttribute('aria-label').length > 10, 'landing: the second drawing sits beside "Why this test matters"');
+    ok(/42 days/.test(d.querySelector('.lp-hero').textContent), 'landing: the "42 days" badge is still on the hero');
+    ok(h.querySelector('.a-wave') && h.querySelector('.a-blink') && h.querySelector('.a-heart') && sec.querySelector('.a-bob') && sec.querySelector('.a-cloud'), 'landing: the drawings have their moving parts (wave, blink, hearts, bobbing baby, clouds)');
+    const wh = await open('hi'), hl = wh.document.querySelector('.lp-hero svg.art-hero').getAttribute('aria-label'); ok(hl !== h.getAttribute('aria-label') && /[ऀ-ॿ]/.test(hl), 'landing: the drawing description is in Hindi on the Hindi page'); }
+  ok(/@keyframes a-wave/.test(css) && /@keyframes a-bob/.test(css) && /@keyframes a-heartup/.test(css), 'landing: drawing animation CSS present');
+  ok(!fs.existsSync(path.join(root, 'images')), 'landing: no photo files in the project');
   console.log(`\n${pass} PASS, ${fail} FAIL`); process.exit(fail ? 1 : 0);
 })();

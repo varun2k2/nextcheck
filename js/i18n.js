@@ -402,6 +402,8 @@ window.NC_TEXT = {
   fp_btn: ['Send reset link', 'रीसेट लिंक भेजें'],
   fp_back: ['Back to log in', 'लॉग इन पर वापस जाएँ'],
   fp_sent: ['If {e} has an account, we sent a link to reset the password. Open it on this phone.', 'अगर {e} से खाता है, तो हमने पासवर्ड रीसेट करने का लिंक भेजा है। इसे इसी फ़ोन पर खोलें।'],
+  lp_img1_alt: ['Illustration of a smiling mother holding her baby', 'मुस्कुराती माँ अपने बच्चे को गोद में लिए हुए, एक चित्र'],
+  lp_img2_alt: ['Illustration of a mother lifting her happy baby into the sky', 'माँ अपने खुश बच्चे को आसमान की ओर उठाए हुए, एक चित्र'],
   e_signup: ['Could not create your account. Try again.', 'आपका खाता नहीं बन सका। फिर से कोशिश करें।'],
   e_confirm: ['Open the link we emailed you first, then log in.', 'पहले हमारे भेजे ईमेल का लिंक खोलें, फिर लॉग इन करें।'],
   e_file: ['That file is too big. Use one under 10 MB.', 'यह फ़ाइल बहुत बड़ी है। 10 MB से छोटी फ़ाइल चुनें।'],
