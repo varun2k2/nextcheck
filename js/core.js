@@ -242,16 +242,33 @@
 
   const screens = {
     /* ---- Front door ---- */
-    welcome: { bare: true, html: () => `<div class="fl-welcome">
-        <div class="w-top"><div class="fl-brand">${LOGO}NextCheck</div>${langSelect()}</div>
-        <h1 class="h-screen">${t('w_title')}</h1><p class="lead">${t('w_lead')}</p>
-        <div class="fl-demo" aria-hidden="true"><div><small>${t('w_demo_over')}</small><strong>${t('w_demo_days')}</strong><small>${t('w_demo_under')}</small></div></div>
-        <button class="btn btn-primary btn-block" data-action="start-signup">${t('w_create')}</button>
-        <button class="btn btn-secondary btn-block" data-action="to-login" data-role="mother">${t('w_login')}</button>
-        <button class="btn btn-ghost btn-block" data-go="qr-pick">${ms('qr_code_scanner')}${t('w_qr')}</button>
-        <p class="small center"><a href="#" data-action="to-login" data-role="clinician">${t('w_staff')}</a></p>
-        ${S.lang === 'hi' ? `<p class="small muted center">${t('draft_hi')}</p>` : ''}
-        <p class="small center"><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a> · <a href="#" data-action="page" data-page="page-terms">${t('terms')}</a></p></div>` },
+    // Landing page: the first thing signed-out visitors see. Its buttons lead into sign-up and log-in.
+    welcome: { bare: true, html: () => {
+      const tile = (ic, k) => `<article class="lp-feat"><span class="lp-ic" aria-hidden="true">${ms(ic)}</span><h3>${t(k + '_t')}</h3><p>${t(k + '_b')}</p></article>`;
+      const ctas = `<div class="lp-ctas"><button class="btn btn-primary" data-action="start-signup">${t('w_create')}</button><button class="btn btn-secondary" data-action="to-login" data-role="mother">${t('w_login')}</button></div>`;
+      return `<div class="lp">
+        <header class="lp-top"><div class="lp-in"><div class="fl-brand">${LOGO}NextCheck</div><div class="lp-top-r">${langSelect()}<button class="btn btn-ghost btn-sm" data-action="to-login" data-role="mother">${t('w_login')}</button></div></div></header>
+        <section class="lp-hero"><div class="lp-in lp-hero-in">
+          <div class="lp-hero-text"><p class="lp-kicker">${t('lp_kicker')}</p><h1>${t('w_title')}</h1><p class="lead">${t('w_lead')}</p>${ctas}
+            <button class="btn btn-ghost lp-qr" data-go="qr-pick">${ms('qr_code_scanner')}${t('w_qr')}</button>
+            ${S.lang === 'hi' ? `<p class="small muted">${t('draft_hi')}</p>` : ''}</div>
+          <div class="fl-demo" aria-hidden="true"><div><small>${t('w_demo_over')}</small><strong>${t('w_demo_days')}</strong><small>${t('w_demo_under')}</small></div></div>
+        </div></section>
+        <section class="lp-sec"><div class="lp-in"><h2>${t('lp_why_t')}</h2>
+          <div class="lp-why"><p>${t('lp_why_1')}</p><p><b>${t('lp_why_2')}</b></p><p>${t('lp_why_3')}</p></div></div></section>
+        <section class="lp-sec lp-tint"><div class="lp-in"><h2>${t('lp_how_t')}</h2>
+          <ol class="lp-steps">${['lp_s1', 'lp_s2', 'lp_s3'].map((k, i) => `<li><span class="lp-num" aria-hidden="true">${i + 1}</span><div><h3>${t(k + '_t')}</h3><p>${t(k + '_b')}</p></div></li>`).join('')}</ol></div></section>
+        <section class="lp-sec"><div class="lp-in"><h2>${t('lp_feat_t')}</h2>
+          <div class="lp-grid">${tile('menu_book', 'lp_f1')}${tile('checklist', 'lp_f2')}${tile('family_restroom', 'lp_f3')}${tile('history', 'lp_f4')}${tile('translate', 'lp_f5')}${tile('pregnant_woman', 'lp_f6')}</div></div></section>
+        <section class="lp-sec lp-tint"><div class="lp-in lp-split">
+          <div><h2>${t('lp_clinic_t')}</h2><p>${t('lp_clinic_b')}</p><button class="btn btn-secondary" data-action="to-login" data-role="clinician">${ms('stethoscope')}${t('lp_clinic_cta')}</button></div>
+          <div><h2>${t('lp_priv_t')}</h2><ul class="lp-checks">${['lp_priv_1', 'lp_priv_2', 'lp_priv_3', 'lp_priv_4'].map(k => `<li>${ms('check_circle')}<span>${t(k)}</span></li>`).join('')}</ul></div>
+        </div></section>
+        <section class="lp-sec lp-end"><div class="lp-in"><h2>${t('lp_end_t')}</h2><p>${t('lp_end_b')}</p>${ctas}</div></section>
+        <footer class="lp-foot"><div class="lp-in"><p>${t('lp_note')}</p>
+          <p><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a> · <a href="#" data-action="page" data-page="page-terms">${t('terms')}</a> · <a href="#" data-action="to-login" data-role="clinician">${t('w_staff')}</a></p></div></footer>
+      </div>`;
+    } },
 
     'qr-pick': { title: () => t('qr_pick_title'), back: 'welcome', html: () => `<h1 class="h-screen">${t('qr_pick_title')}</h1><p class="muted">${t('qr_code_body')}</p>
         <form id="qrcode-form" class="stack" novalidate><div class="field"><label for="f-qrcode">${t('qr_code_label')}</label><input id="f-qrcode" class="input num" autocapitalize="characters" autocomplete="off" placeholder="NC-XXXXXXXXXX">${err('e-qrcode')}</div>
