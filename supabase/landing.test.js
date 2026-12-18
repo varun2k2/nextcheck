@@ -13,7 +13,9 @@ async function open(lang) {
   const w = await open('en'), d = w.document, txt = d.body.textContent;
   ok(d.body.dataset.route === 'welcome' && !!d.querySelector('.lp'), 'signed-out visitors land on the landing page');
   ok(d.querySelectorAll('.lp-sec').length === 5 && d.querySelector('.lp-hero') && d.querySelector('.lp-foot'), 'hero, 5 sections and footer are there');
-  ok(d.querySelectorAll('.lp-steps li').length === 3 && d.querySelectorAll('.lp-feat').length === 6 && d.querySelectorAll('.lp-checks li').length === 4, '3 steps, 6 features, 4 privacy points');
+  ok(d.querySelectorAll('.lp-steps li').length === 3 && d.querySelectorAll('.lp-feat').length === 5 && d.querySelectorAll('.lp-checks li').length === 4, '3 steps, 5 features, 4 privacy points');
+  ok(!/pregnant again/i.test(d.body.textContent), 'no "Pregnant again" on the landing page');
+  ok(!/test reminders here by SMS/.test(d.body.textContent), 'landing page makes no reminder promise');
   ok(/2018 guideline/.test(txt) && /19 to 54/.test(txt) && /does not diagnose/.test(txt), 'facts and the not-a-diagnosis note show');
   ok(!/lp_[a-z0-9_]+/.test(txt), 'no raw word keys on the page');
   ok(d.querySelectorAll('h1').length === 1, 'exactly one main heading');

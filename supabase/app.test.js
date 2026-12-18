@@ -160,6 +160,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   ok(p.route() === 'home', 'after saving a result, Today opens');
 
   // 6. Language: Hindi saved to her profile
+  p.w.NC.go('settings'); await wait(); ok(!/pregnant again/i.test(p.txt()) && !p.$('[data-go="pregnant"]'), 'Settings has no pregnant-again row');
   const sel = p.$('select[data-lang]') || (p.w.NC.go('settings'), await wait(), p.$('select[data-lang]'));
   sel.value = 'hi'; sel.dispatchEvent(new p.w.Event('change')); await wait(700);
   ok(db.st.profiles[db.st.users['priya@example.com'].id].lang === 'hi', 'language choice saved to her profile');

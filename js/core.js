@@ -260,14 +260,14 @@
         <section class="lp-sec lp-tint"><div class="lp-in"><h2>${t('lp_how_t')}</h2>
           <ol class="lp-steps">${['lp_s1', 'lp_s2', 'lp_s3'].map((k, i) => `<li><span class="lp-num" aria-hidden="true">${i + 1}</span><div><h3>${t(k + '_t')}</h3><p>${t(k + '_b')}</p></div></li>`).join('')}</ol></div></section>
         <section class="lp-sec"><div class="lp-in"><h2>${t('lp_feat_t')}</h2>
-          <div class="lp-grid">${tile('menu_book', 'lp_f1')}${tile('checklist', 'lp_f2')}${tile('family_restroom', 'lp_f3')}${tile('history', 'lp_f4')}${tile('translate', 'lp_f5')}${tile('pregnant_woman', 'lp_f6')}</div></div></section>
+          <div class="lp-grid">${tile('menu_book', 'lp_f1')}${tile('checklist', 'lp_f2')}${tile('family_restroom', 'lp_f3')}${tile('history', 'lp_f4')}${tile('translate', 'lp_f5')}</div></div></section>
         <section class="lp-sec lp-tint"><div class="lp-in lp-split">
           <div><h2>${t('lp_clinic_t')}</h2><p>${t('lp_clinic_b')}</p><button class="btn btn-secondary" data-action="to-login" data-role="clinician">${ms('stethoscope')}${t('lp_clinic_cta')}</button></div>
           <div><h2>${t('lp_priv_t')}</h2><ul class="lp-checks">${['lp_priv_1', 'lp_priv_2', 'lp_priv_3', 'lp_priv_4'].map(k => `<li>${ms('check_circle')}<span>${t(k)}</span></li>`).join('')}</ul></div>
         </div></section>
         <section class="lp-sec lp-end"><div class="lp-in"><h2>${t('lp_end_t')}</h2><p>${t('lp_end_b')}</p>${ctas}</div></section>
         <footer class="lp-foot"><div class="lp-in"><p>${t('lp_note')}</p>
-          <p><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a> · <a href="#" data-action="page" data-page="page-terms">${t('terms')}</a> · <a href="#" data-action="to-login" data-role="clinician">${t('w_staff')}</a></p></div></footer>
+          <p><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a><span class="sep" aria-hidden="true">·</span><a href="#" data-action="page" data-page="page-terms">${t('terms')}</a><span class="sep" aria-hidden="true">·</span><a href="#" data-action="to-login" data-role="clinician">${t('w_staff')}</a></p></div></footer>
       </div>`;
     } },
 
@@ -328,7 +328,7 @@
           <div class="tile tile-row">${ms('lock')}<div><b>${t('p2_t')}</b><p class="small muted">${t('p2')}</p></div></div>
           <div class="tile tile-row">${ms('block')}<div><b>${t('p3_t')}</b><p class="small muted">${t('p3')} ${t('p4')}</p></div></div>
           <label class="agree"><input type="checkbox" id="f-consent"><span class="box" aria-hidden="true"></span><span>${t('c_consent')}</span></label>${err('e-consent')}
-          <p class="small"><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a> · <a href="#" data-action="page" data-page="page-terms">${t('terms')}</a></p>
+          <p class="small"><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a><span class="sep" aria-hidden="true">·</span><a href="#" data-action="page" data-page="page-terms">${t('terms')}</a></p>
           <button class="btn btn-primary btn-block" type="submit">${t('s3_btn')}</button></form>`;
       if (d.step === 4) { const doc = null; body = `<div class="stack"><header class="auth-head"><span class="share-ic">${ms('local_hospital')}</span><h1 class="h-screen">${t('share_title')}</h1></header>
           <p>${t('share_body', { d: esc(doc ? doc.name : 'Your care team'), c: esc(clinicName) })}</p>
@@ -405,8 +405,7 @@
     settings: { title: () => t('settings'), back: 'home', html: () => {
       const m = M(), a = acct(), c = m.clinic ? { name: m.clinic } : null;
       return `<div class="list">
-          <button class="list-row" data-go="edit">${ms('edit')}<span>${t('s_edit')}</span><span class="chev" aria-hidden="true">›</span></button>
-          <button class="list-row" data-go="pregnant">${ms('pregnant_woman')}<span>${t('s_pregnant')}</span><span class="chev" aria-hidden="true">›</span></button></div>
+          <button class="list-row" data-go="edit">${ms('edit')}<span>${t('s_edit')}</span><span class="chev" aria-hidden="true">›</span></button></div>
         <section class="card stack">${secHead(t('s_clinic'), '', secIcon('local_hospital'))}
           ${c ? `<p><b>${t('s_clinic_on', { c: esc(c.name) })}</b><br><span class="small muted">${t('s_clinic_sees')}</span></p><button class="btn btn-danger btn-sm" data-action="stop-share">${t('s_stop')}</button>`
               : `<p class="small muted">${t('s_none')}</p><form id="link-form" class="row-input" novalidate><input id="f-code" class="input" placeholder="ABC-1234" aria-label="${t('s_code_label')}" autocapitalize="characters"><button class="btn btn-secondary" type="submit">${t('s_link')}</button></form>${err('e-code')}`}</section>
@@ -414,7 +413,7 @@
         <p class="small muted">${t('s_logged', { e: esc(a.email) })}</p>
         <button class="btn btn-secondary" data-action="signout">${t('s_logout')}</button>
         <button class="btn btn-danger" data-action="delete">${t('s_delete')}</button>
-        <p class="small muted"><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a> · <a href="#" data-action="page" data-page="page-terms">${t('terms')}</a></p>`;
+        <p class="small muted"><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a><span class="sep" aria-hidden="true">·</span><a href="#" data-action="page" data-page="page-terms">${t('terms')}</a></p>`;
     } },
 
     edit: { title: () => t('edit_title'), back: 'settings', html: () => { const m = M(); return `<form id="edit-form" class="stack" novalidate>
@@ -429,9 +428,9 @@
         <button class="btn btn-primary btn-block" type="submit">${t('restart')}</button></form>`
       : `<h1 class="h-screen">${t('preg_title')}</h1><p class="muted">${t('preg_body')}</p><button class="btn btn-primary btn-block" data-action="pause">${t('preg_btn')}</button>` },
 
-    'page-privacy': { title: () => t('priv_page'), back: () => S.lastRoute || 'welcome', html: () => `<div class="banner banner-note"><span class="icon">${ms('edit_note')}</span><span>${t('student_draft')}</span></div><h1 class="h-screen">${t('priv_page')}</h1>
+    'page-privacy': { title: () => t('priv_page'), back: () => S.lastRoute || 'welcome', html: () => `<h1 class="h-screen">${t('priv_page')}</h1>
         <div class="card stack"><p><b>${t('p1_t')}:</b> ${t('p1')}</p><p><b>${t('p2_t')}:</b> ${t('p2')}</p><p><b>${t('p3_t')}:</b> ${t('p3')}</p><p>${t('p4')}</p></div>` },
-    'page-terms': { title: () => t('terms_page'), back: () => S.lastRoute || 'welcome', html: () => `<div class="banner banner-note"><span class="icon">${ms('edit_note')}</span><span>${t('student_draft')}</span></div><h1 class="h-screen">${t('terms_page')}</h1><div class="card"><p>${t('terms_body')}</p></div>` },
+    'page-terms': { title: () => t('terms_page'), back: () => S.lastRoute || 'welcome', html: () => `<h1 class="h-screen">${t('terms_page')}</h1><div class="card"><p>${t('terms_body')}</p></div>` },
 
     /* ---- Care team (English only, decision Q19) ---- */
     'c-signup': { bare: true, html: () => authShell(`<form id="cs-form" class="stack" novalidate>

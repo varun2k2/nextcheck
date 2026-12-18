@@ -648,7 +648,7 @@ body { -webkit-font-smoothing: antialiased; font-variant-ligatures: normal; font
 .tile b { font-size: 16px; color: var(--st-primary); }
 .tile > span { font-size: 12px; line-height: 16px; color: var(--st-on-variant); }
 .tile-row { flex-direction: row; align-items: flex-start; gap: 12px; }
-.tile-row > .ms { color: var(--st-primary); font-size: 22px; }
+.tile-row > .ms { color: var(--st-primary); font-size: 22px; flex: none; }
 .tile-row p { margin: 2px 0 0; }
 
 /* Checklist */

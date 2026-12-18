@@ -33,7 +33,7 @@ window.NC_TEXT = {
   f_pw: ['Password', 'पासवर्ड'],
   f_pw_hint: ['At least 8 characters.', 'कम से कम 8 अक्षर।'],
   f_mobile: ['Mobile number', 'मोबाइल नंबर'],
-  f_mobile_hint: ['We send your test reminders here by SMS or WhatsApp.', 'जाँच की याद हम यहीं SMS या WhatsApp पर भेजेंगे।'],
+  f_mobile_hint: ['For test reminders by SMS or WhatsApp. Reminders are not switched on yet.', 'जाँच की याद SMS या WhatsApp पर भेजने के लिए। रिमाइंडर अभी चालू नहीं हैं।'],
   a_next: ['Next', 'आगे'],
   a_back: ['Back', 'वापस'],
   a_have: ['Already have an account?', 'पहले से खाता है?'],

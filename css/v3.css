@@ -136,7 +136,7 @@ body[data-route="welcome"] #view { padding: 0; }
 .lp-why b { color: var(--ink); font-weight: 600; }
 .lp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
 .lp-steps li { display: flex; gap: 16px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; }
-.lp-num { flex: 0 0 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--on-brand); font-weight: 700; font-family: var(--font-mono); }
+.lp-num { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--on-brand); font-weight: 700; font-family: var(--font-mono); }
 .lp-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
 .lp-feat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; }
 .lp-ic { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); margin-bottom: 12px; }
@@ -162,3 +162,14 @@ body[data-route="welcome"] #view { padding: 0; }
 
 /* Sign-up: switch away from the wrong Google account */
 .switch-acct { align-self: flex-start; margin-top: -8px; }
+
+/* Landing: separators between footer links; phone header and QR button that must not wrap */
+.sep { margin: 0 8px; }
+.lp-qr { display: inline-flex; align-items: center; gap: 8px; text-align: left; height: auto; min-height: 44px; padding-block: 8px; }
+.lp-top .btn { white-space: nowrap; }
+@media (max-width: 420px) {
+  .lp-top .lp-in { gap: 6px; }
+  .lp-top-r { gap: 2px; }
+  .lp-top .btn-sm { padding: 0 8px; }
+  .lp-top .lang { padding-inline: 8px; }
+}
