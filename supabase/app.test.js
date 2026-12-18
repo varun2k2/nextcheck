@@ -66,6 +66,7 @@ async function page(db, url = 'https://nextcheck.test/') {
   const dom = new JSDOM(html, { url, runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window; w.NCDB = db; w.scrollTo = () => {}; w.open = (u) => { w.__opened = u; }; w.print = () => { w.__printed = true; };
   w.URL.createObjectURL = () => 'blob:x'; const aclick = w.HTMLAnchorElement.prototype.click; w.HTMLAnchorElement.prototype.click = function () { if (this.download) w.__download = this.download; else aclick.call(this); };
+  if (!db.__origLoad) db.__origLoad = db.load; db.__w = w; db.load = async (...a) => { db.st.searchAtLoad = db.__w.location.search; return db.__origLoad(...a); };   // what the address bar holds when the session is read
   w.localStorage.setItem('nc3-a', JSON.stringify(db.__prefs || {}));
   for (const f of ['js/i18n.js', 'js/core.js', 'js/shell-a.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
   await wait(60);
@@ -201,6 +202,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   await p.click('[data-action="google"]'); ok(db.st.googleCalled, 'Continue with Google starts the real Google sign-in');
   db.googleReturn('anita@gmail.com', 'Anita Kumar'); db.__prefs = p.prefs(); p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(80);
   ok(p.route() === 'signup' && /Signed in with Google as anita@gmail.com|anita@gmail.com/.test(p.txt()), 'back from Google, step 1 shows her Google email');
+  ok(/code=from-link/.test(db.st.searchAtLoad) && !p.w.location.search, 'back from Google: the code stays in the address until sign-in is read, then is cleared');
   // Wrong Google account: switch to another one, QR details kept
   const sw = p.$('[data-action="switch-account"]');
   ok(!!sw, 'step 1 offers "Use a different account" after Google');

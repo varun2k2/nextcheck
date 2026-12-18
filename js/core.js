@@ -796,16 +796,17 @@
   async function boot() {
     const qr = new URLSearchParams(location.search).get('qr');
     const back = /[?&](code|error)=/.test(location.search);   // just came back from Google or the email link
-    if (qr || back) history.replaceState(null, '', location.pathname);
+    const clean = () => { if (qr || back) history.replaceState(null, '', location.pathname); };
     route = 'loading'; render();
     try {
-      const res = await DB.load();
+      // Supabase reads ?code= from the address while it starts; clear it only after the session is loaded, or the Google sign-in is never finished.
+      const res = await DB.load(); clean();
       if (res.kind === 'new') { const s = await DB.session(); if (back) return finishNewUser(s.user); pendingUser = s.user; }
       else apply(res);
       if (res.kind !== 'mother' && res.kind !== 'clinician' && qr) return openQr(qr);
       // Anyone not fully signed in starts on the landing page, including half-finished sign-ups.
       go(homeFor());
-    } catch (e) { route = 'welcome'; render(); toast(t('e_load')); }
+    } catch (e) { clean(); route = 'welcome'; render(); toast(t('e_load')); }
   }
   screens.loading = { bare: true, html: () => `<div class="st-loading" role="status"><span class="spinner" aria-hidden="true"></span><p class="muted">${t('loading')}</p></div>` };
   DB.onAuth(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<form id="np-form" class="stack" novalidate><h2 class="h-card">${t('np_title')}</h2>
