@@ -1,24 +1,46 @@
--- NextCheck v1 database (Supabase / Postgres)
--- Run once in the Supabase SQL editor (Project > SQL Editor > New query > paste > Run).
--- Implements spec v1.1: tables (Data), helper permissions (R4), helper link (R5), retention (R9).
--- Every table has row-level security: a person reaches only the rows R4 allows.
+-- NextCheck database, Version A (product spec v2.0, PRD v0.9)
+-- Run once in Supabase: SQL Editor > New query > paste > Run. Safe to re-run.
+-- Every table has row-level security (RLS): each person reaches only the rows the spec's R4 allows.
+--   Mother: her own rows only.
+--   Clinician: a mother's plan and results only while she shares with that clinic, and only once verified.
+--   Care notes: that clinic only. Visit questions and test-day prep: the mother only.
+
 
 -- ---------- Tables ----------
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  role text not null check (role in ('mother', 'helper')),
+  role text not null check (role in ('mother', 'clinician')),
   display_name text not null default '',
-  language text not null default 'en',
+  mobile text check (mobile is null or mobile ~ '^[6-9][0-9]{9}$'),
+  mobile_verified_at timestamptz,
+  language text not null default 'en' check (language in ('en', 'hi')),
   adult_confirmed_at timestamptz,
   consent_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.clinics (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  code text not null unique default upper(substr(md5(random()::text), 1, 6)),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.clinicians (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  clinic_id uuid not null references public.clinics (id) on delete cascade,
+  staff_role text not null check (staff_role in ('Doctor', 'Nurse', 'Counsellor')),
+  registration_no text check (registration_no is null or registration_no ~ '^[A-Za-z0-9/-]{4,20}$'),
+  verified_at timestamptz,               -- set by an admin after checking the registration number (R11)
   created_at timestamptz not null default now()
 );
 
 create table if not exists public.pregnancies (
   id uuid primary key default gen_random_uuid(),
   mother_id uuid not null references public.profiles (id) on delete cascade,
-  baby_birth_date date not null check (baby_birth_date <= current_date + 1),
-  gdm_treatment text not null default 'Not sure',
+  baby_birth_date date not null check (baby_birth_date <= current_date),
+  gdm_treatment text not null check (gdm_treatment in ('Diet', 'Tablets', 'Insulin', 'Not sure')),
+  hospital text,
   status text not null default 'active' check (status in ('active', 'paused', 'closed')),
   created_at timestamptz not null default now()
 );
@@ -29,149 +51,231 @@ create table if not exists public.tests (
   mother_id uuid not null references public.profiles (id) on delete cascade,
   due_date date not null,
   planned_date date,
-  source text not null default 'guideline' check (source in ('guideline', 'doctor')),
-  helper_covering boolean not null default false,
   created_at timestamptz not null default now()
 );
 
 create table if not exists public.results (
   id uuid primary key default gen_random_uuid(),
-  test_id uuid not null references public.tests (id) on delete cascade,
+  pregnancy_id uuid not null references public.pregnancies (id) on delete cascade,
   mother_id uuid not null references public.profiles (id) on delete cascade,
   test_date date not null,
+  doctor_said text not null check (doctor_said in ('Normal', 'A little high', 'Diabetes', 'Something else')),
   fasting_value text check (fasting_value is null or fasting_value ~ '^[0-9]{2,3}$'),
   two_hour_value text check (two_hour_value is null or two_hour_value ~ '^[0-9]{2,3}$'),
-  doctor_said text not null check (doctor_said in ('Normal', 'A little high', 'Diabetes', 'Something else')),
   doctor_note text,
   next_test_date date not null check (next_test_date > test_date),
+  prescription_file text,                -- path in the private 'prescriptions' storage bucket
+  added_by uuid references public.profiles (id) on delete set null,  -- empty or the mother = added by her
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.helper_links (
-  id uuid primary key default gen_random_uuid(),
+create table if not exists public.clinic_links (
+  mother_id uuid primary key references public.profiles (id) on delete cascade,  -- v1: one clinic per mother
+  clinic_id uuid not null references public.clinics (id) on delete cascade,
+  shared_at timestamptz not null default now(),
+  stopped_at timestamptz
+);
+
+create table if not exists public.discharge_qrs (
+  code text primary key default ('NC-' || upper(substr(md5(random()::text), 1, 6))),
+  clinic_id uuid not null references public.clinics (id) on delete cascade,
+  created_by uuid references public.profiles (id) on delete set null,
+  mother_first_name text not null,
+  baby_birth_date date not null,
+  gdm_treatment text not null check (gdm_treatment in ('Diet', 'Tablets', 'Insulin', 'Not sure')),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '30 days',
+  used_by uuid references public.profiles (id) on delete set null,
+  cancelled_at timestamptz
+);
+
+create table if not exists public.visit_questions (
+  mother_id uuid primary key references public.profiles (id) on delete cascade,
+  text text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.prep (
   mother_id uuid not null references public.profiles (id) on delete cascade,
-  helper_id uuid references public.profiles (id) on delete set null,
-  relationship text not null,
-  helper_name text not null,
-  invite_code text not null unique,
-  invite_expires_at timestamptz not null,
-  share_results boolean not null default false,
-  status text not null default 'invited' check (status in ('invited', 'active', 'removed')),
+  test_date date not null,
+  items_done jsonb not null default '[]',
+  bag_items jsonb not null default '[]',
+  primary key (mother_id, test_date)
+);
+
+create table if not exists public.care_notes (
+  id uuid primary key default gen_random_uuid(),
+  clinic_id uuid not null references public.clinics (id) on delete cascade,
+  mother_id uuid not null references public.profiles (id) on delete cascade,
+  author_id uuid references public.profiles (id) on delete set null,
+  text text not null,
   created_at timestamptz not null default now()
 );
--- R5: one invited or active helper per mother
-create unique index if not exists one_helper_per_mother
-  on public.helper_links (mother_id) where status in ('invited', 'active');
 
--- Anonymous usage counts (spec: Usage events). No user id, no health values.
-create table if not exists public.events (
-  id bigserial primary key,
-  name text not null check (name in ('setup_completed','test_planned','calendar_added','result_logged','helper_invited','helper_joined','helper_covering')),
-  created_on date not null default current_date
+create table if not exists public.reminders (
+  id uuid primary key default gen_random_uuid(),
+  test_id uuid not null references public.tests (id) on delete cascade,
+  mother_id uuid not null references public.profiles (id) on delete cascade,
+  kind text not null check (kind in ('minus7', 'minus1', 'plus7', 'plus14', 'manual')),
+  channel text not null default 'sms' check (channel in ('sms', 'whatsapp')),
+  send_at timestamptz not null,
+  sent_at timestamptz,
+  status text not null default 'scheduled' check (status in ('scheduled', 'sent', 'failed', 'cancelled'))
 );
 
--- ---------- Helper checks (security definer so policies can use them without recursion) ----------
-create or replace function public.is_helper_of(m uuid) returns boolean
+-- ---------- Helper checks (run with owner rights so RLS rules can use them) ----------
+create or replace function public.my_clinic() returns uuid
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from helper_links
-                 where mother_id = m and helper_id = auth.uid() and status = 'active');
+  select clinic_id from clinicians where user_id = auth.uid() and verified_at is not null
 $$;
 
-create or replace function public.helper_sees_results(m uuid) returns boolean
+create or replace function public.clinic_sees(mother uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from helper_links
-                 where mother_id = m and helper_id = auth.uid() and status = 'active' and share_results);
+  select exists (
+    select 1 from clinic_links l
+    where l.mother_id = mother and l.stopped_at is null and l.clinic_id = public.my_clinic()
+  )
 $$;
 
 -- ---------- Row-level security ----------
-alter table public.profiles enable row level security;
-alter table public.pregnancies enable row level security;
-alter table public.tests enable row level security;
-alter table public.results enable row level security;
-alter table public.helper_links enable row level security;
-alter table public.events enable row level security;
+do $$ declare t text; begin
+  foreach t in array array['profiles','clinics','clinicians','pregnancies','tests','results','clinic_links',
+                           'discharge_qrs','visit_questions','prep','care_notes','reminders'] loop
+    execute format('alter table public.%I enable row level security', t);
+  end loop;
+end $$;
 
--- profiles: own row; a helper may read the linked mother's profile (her name)
-drop policy if exists profiles_own on public.profiles;
-create policy profiles_own on public.profiles for all
-  using (id = auth.uid()) with check (id = auth.uid());
-drop policy if exists profiles_helper_read on public.profiles;
-create policy profiles_helper_read on public.profiles for select
-  using (public.is_helper_of(id));
+-- drop old policies so the file can be re-run
+do $$ declare p record; begin
+  for p in select policyname, tablename from pg_policies where schemaname = 'public' loop
+    execute format('drop policy %I on public.%I', p.policyname, p.tablename);
+  end loop;
+end $$;
 
--- pregnancies: mother full; helper read
-drop policy if exists preg_mother on public.pregnancies;
-create policy preg_mother on public.pregnancies for all
-  using (mother_id = auth.uid()) with check (mother_id = auth.uid());
-drop policy if exists preg_helper_read on public.pregnancies;
-create policy preg_helper_read on public.pregnancies for select
-  using (public.is_helper_of(mother_id));
+-- profiles
+create policy profiles_own on public.profiles for all using (id = auth.uid()) with check (id = auth.uid());
+create policy profiles_clinic_read on public.profiles for select using (public.clinic_sees(id));
+create policy profiles_clinic_staff on public.profiles for select
+  using (exists (select 1 from clinicians c where c.user_id = profiles.id and c.clinic_id = public.my_clinic()));
 
--- tests: mother full; helper read (helper_covering changes only through set_helper_covering)
-drop policy if exists tests_mother on public.tests;
-create policy tests_mother on public.tests for all
-  using (mother_id = auth.uid()) with check (mother_id = auth.uid());
-drop policy if exists tests_helper_read on public.tests;
-create policy tests_helper_read on public.tests for select
-  using (public.is_helper_of(mother_id));
+-- clinics: a clinician reads their own clinic (codes are checked through link_clinic / create functions)
+create policy clinics_member on public.clinics for select
+  using (id in (select clinic_id from clinicians where user_id = auth.uid()));
 
--- results: mother full; helper read only when sharing is on
-drop policy if exists results_mother on public.results;
-create policy results_mother on public.results for all
-  using (mother_id = auth.uid()) with check (mother_id = auth.uid());
-drop policy if exists results_helper_read on public.results;
-create policy results_helper_read on public.results for select
-  using (public.helper_sees_results(mother_id));
+-- clinicians: own row; colleagues in the same verified clinic
+create policy clinicians_own_read on public.clinicians for select using (user_id = auth.uid() or clinic_id = public.my_clinic());
 
--- helper_links: mother full on her own; helper reads only their own active link
-drop policy if exists links_mother on public.helper_links;
-create policy links_mother on public.helper_links for all
-  using (mother_id = auth.uid()) with check (mother_id = auth.uid());
-drop policy if exists links_helper_read on public.helper_links;
-create policy links_helper_read on public.helper_links for select
-  using (helper_id = auth.uid());
+-- mother-owned health rows: mother full access; clinic reads while she shares
+create policy pregnancies_own on public.pregnancies for all using (mother_id = auth.uid()) with check (mother_id = auth.uid());
+create policy pregnancies_clinic on public.pregnancies for select using (public.clinic_sees(mother_id));
 
--- events: anyone signed in may add a count; nobody reads them through the app
-drop policy if exists events_insert on public.events;
-create policy events_insert on public.events for insert to authenticated with check (true);
+create policy tests_own on public.tests for all using (mother_id = auth.uid()) with check (mother_id = auth.uid());
+create policy tests_clinic on public.tests for select using (public.clinic_sees(mother_id));
 
--- ---------- Actions that need checks the policies cannot express ----------
--- R5: accept an invite once, before it expires, never your own
-create or replace function public.accept_invite(code text) returns uuid
-language plpgsql security definer set search_path = public as $$
-declare link helper_links%rowtype;
+create policy results_own on public.results for all using (mother_id = auth.uid()) with check (mother_id = auth.uid());
+create policy results_clinic_read on public.results for select using (public.clinic_sees(mother_id));
+create policy results_clinic_add on public.results for insert
+  with check (public.clinic_sees(mother_id) and added_by = auth.uid());
+
+create policy links_own on public.clinic_links for select using (mother_id = auth.uid());
+create policy links_own_stop on public.clinic_links for update using (mother_id = auth.uid()) with check (mother_id = auth.uid());
+create policy links_own_delete on public.clinic_links for delete using (mother_id = auth.uid());
+create policy links_clinic on public.clinic_links for select using (clinic_id = public.my_clinic());
+
+create policy qrs_clinic on public.discharge_qrs for all
+  using (clinic_id = public.my_clinic()) with check (clinic_id = public.my_clinic() and created_by = auth.uid());
+
+create policy questions_own on public.visit_questions for all using (mother_id = auth.uid()) with check (mother_id = auth.uid());
+create policy prep_own on public.prep for all using (mother_id = auth.uid()) with check (mother_id = auth.uid());
+
+create policy notes_clinic on public.care_notes for select using (clinic_id = public.my_clinic() and public.clinic_sees(mother_id));
+create policy notes_clinic_add on public.care_notes for insert
+  with check (clinic_id = public.my_clinic() and author_id = auth.uid() and public.clinic_sees(mother_id));
+
+create policy reminders_own_read on public.reminders for select using (mother_id = auth.uid());
+
+-- ---------- Actions that cross people (owner rights, each checks the caller) ----------
+
+-- Care team sign up: join a clinic with the same name, or make a new one with its code.
+create or replace function public.join_or_create_clinic(clinic_name text, staff_role text, registration_no text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare cid uuid;
 begin
-  select * into link from helper_links where invite_code = code for update;
-  if not found or link.status <> 'invited' or link.helper_id is not null then
-    raise exception 'invite_used_or_invalid';
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select id into cid from clinics where lower(name) = lower(trim(clinic_name));
+  if cid is null then insert into clinics (name) values (trim(clinic_name)) returning id into cid; end if;
+  insert into clinicians (user_id, clinic_id, staff_role, registration_no)
+  values (auth.uid(), cid, staff_role, nullif(trim(registration_no), ''))
+  on conflict (user_id) do update set clinic_id = excluded.clinic_id, staff_role = excluded.staff_role,
+    registration_no = excluded.registration_no;
+  return cid;
+end $$;
+
+-- QR arrival: read the prefilled details of an unused, unexpired code.
+create or replace function public.read_qr(qr_code text)
+returns table (mother_first_name text, baby_birth_date date, gdm_treatment text, clinic_name text)
+language sql stable security definer set search_path = public as $$
+  select q.mother_first_name, q.baby_birth_date, q.gdm_treatment, c.name
+  from discharge_qrs q join clinics c on c.id = q.clinic_id
+  where q.code = upper(trim(qr_code)) and q.used_by is null and q.cancelled_at is null and q.expires_at > now()
+$$;
+
+-- QR use (sign-up step 4): mark it used; link the clinic only if she said Share.
+create or replace function public.use_qr(qr_code text, share boolean) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare q discharge_qrs;
+begin
+  select * into q from discharge_qrs where code = upper(trim(qr_code))
+    and used_by is null and cancelled_at is null and expires_at > now() for update;
+  if not found then return false; end if;
+  update discharge_qrs set used_by = auth.uid() where code = q.code;
+  if share then
+    insert into clinic_links (mother_id, clinic_id) values (auth.uid(), q.clinic_id)
+    on conflict (mother_id) do update set clinic_id = excluded.clinic_id, shared_at = now(), stopped_at = null;
   end if;
-  if link.invite_expires_at < now() then raise exception 'invite_expired'; end if;
-  if link.mother_id = auth.uid() then raise exception 'own_invite'; end if;
-  update helper_links
-     set helper_id = auth.uid(), status = 'active', invite_code = invite_code || '-used-' || gen_random_uuid()
-   where id = link.id;
-  return link.mother_id;
+  return true;
 end $$;
 
--- R4: the helper may set only "I'll look after the baby"
-create or replace function public.set_helper_covering(t uuid, covering boolean) returns void
+-- Self sign-ups link with the clinic code from Settings > My clinic.
+create or replace function public.link_clinic(clinic_code text) returns text
 language plpgsql security definer set search_path = public as $$
+declare c clinics;
 begin
-  update tests set helper_covering = covering
-   where id = t and public.is_helper_of(mother_id);
-  if not found then raise exception 'not_allowed'; end if;
+  select * into c from clinics where code = upper(trim(clinic_code));
+  if not found then return null; end if;
+  insert into clinic_links (mother_id, clinic_id) values (auth.uid(), c.id)
+  on conflict (mother_id) do update set clinic_id = excluded.clinic_id, shared_at = now(), stopped_at = null;
+  return c.name;
 end $$;
 
--- R9 / FR-12: delete my account and everything linked to it
+-- Name of the clinic she shares with (she cannot read the clinics table directly).
+create or replace function public.my_shared_clinic() returns text
+language sql stable security definer set search_path = public as $$
+  select c.name from clinic_links l join clinics c on c.id = l.clinic_id
+  where l.mother_id = auth.uid() and l.stopped_at is null
+$$;
+
+-- Delete my account and data (R9): removing the auth user cascades to every row.
 create or replace function public.delete_my_account() returns void
 language plpgsql security definer set search_path = public, auth as $$
 begin
   delete from auth.users where id = auth.uid();
 end $$;
 
-revoke all on function public.accept_invite(text) from public, anon;
-revoke all on function public.set_helper_covering(uuid, boolean) from public, anon;
 revoke all on function public.delete_my_account() from public, anon;
-grant execute on function public.accept_invite(text) to authenticated;
-grant execute on function public.set_helper_covering(uuid, boolean) to authenticated;
-grant execute on function public.delete_my_account() to authenticated;
+grant execute on function public.join_or_create_clinic(text, text, text), public.read_qr(text), public.use_qr(text, boolean),
+  public.link_clinic(text), public.my_shared_clinic(), public.delete_my_account() to authenticated;
+
+-- ---------- Report storage: a private bucket, files under <mother id>/... ----------
+insert into storage.buckets (id, name, public) values ('prescriptions', 'prescriptions', false)
+on conflict (id) do nothing;
+drop policy if exists prescriptions_own on storage.objects;
+create policy prescriptions_own on storage.objects for all
+  using (bucket_id = 'prescriptions' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'prescriptions' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists prescriptions_clinic on storage.objects;
+create policy prescriptions_clinic on storage.objects for select
+  using (bucket_id = 'prescriptions' and public.clinic_sees(((storage.foldername(name))[1])::uuid));
+
+-- ---------- Verifying a clinician (admin only, in the SQL editor) ----------
+-- update public.clinicians set verified_at = now() where registration_no = '<number>';
