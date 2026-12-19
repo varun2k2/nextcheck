@@ -583,3 +583,6 @@ body[data-route="qr-pick"] .input { background: #fff; border-color: #e3d9cb; bor
 body[data-route="qr-pick"] .btn-primary.btn-block { min-height: 52px; font-size: 1rem; }
 body[data-route="qr-pick"] a, body[data-route="page-privacy"] a, body[data-route="page-terms"] a { color: #2f544d; }
 body[data-route^="c-"] .pill-upcoming { background: #f4ece1; color: #7a5a3a; }
+
+/* Luma look: toast (the small message that appears for a few seconds) */
+.toast { width: max-content; max-width: min(340px, calc(100vw - 32px)); background: #2f544d; color: #fff; font-weight: 500; border-radius: 14px; padding: 12px 18px; box-shadow: 0 10px 28px rgba(38, 48, 46, .22); }
