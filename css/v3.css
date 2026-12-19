@@ -378,7 +378,7 @@ body[data-route="signup"] .banner-info, body[data-route="login"] .banner-info { 
 .lp-whycard { text-align: center; }
 
 /* ===== Home (Today), Luma look: greeting, green hero card, quick-action tiles, plan list. Scoped to the home route. ===== */
-body[data-route="home"], body[data-route="pick"], body[data-route="result"], body[data-route="guide"], body[data-route="edit"], body[data-route="prep"], body[data-route="plan"], body[data-route="history"], body[data-route="settings"] { --bg: #fbf8f3; --surface: #fff; --ink: #26302e; --ink-muted: #5b6865; --line: #e3d9cb; --st-primary: #3e6b63; --st-primary-container: #2f544d; --st-highest: #e6dccd; --brand: #3e6b63; --brand-strong: #2f544d; --brand-soft: #e3ece4; --st-bg: #fbf8f3; --teal-50: #f4ece1; --teal-100: #e3ece4; }
+body[data-route="home"], body[data-route="pick"], body[data-route="result"], body[data-route="assistant"], body[data-route="guide"], body[data-route="edit"], body[data-route="prep"], body[data-route="plan"], body[data-route="history"], body[data-route="settings"] { --bg: #fbf8f3; --surface: #fff; --ink: #26302e; --ink-muted: #5b6865; --line: #e3d9cb; --st-primary: #3e6b63; --st-primary-container: #2f544d; --st-highest: #e6dccd; --brand: #3e6b63; --brand-strong: #2f544d; --brand-soft: #e3ece4; --st-bg: #fbf8f3; --teal-50: #f4ece1; --teal-100: #e3ece4; }
 .hm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 4px 0 14px; }
 .hm-h { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.5rem, 6vw, 1.9rem); line-height: 1.2; margin: 0 0 8px; }
 .hm-pill { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 99px; background: #e3ece4; color: #2f544d; font-size: .8rem; font-weight: 500; }
@@ -540,3 +540,10 @@ body[data-route] .choice input:focus-visible + span { box-shadow: 0 0 0 3px #fff
 .cal-picked { flex-wrap: wrap; }
 .cal-picked .cal-cta { margin-left: auto; }
 @media (max-width: 480px) { .cal-picked .cal-cta { flex: 1 1 100%; margin-left: 0; justify-content: center; } .cal-picked > span:not(.ic) { flex: 1 1 0; min-width: 0; } .chat-fab { width: 52px; height: 52px; right: 14px; } }
+
+/* Chat screen, Luma look */
+body[data-route="assistant"] .h-screen { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.2; margin: 0 0 6px; }
+body[data-route="assistant"] .as-user { background: #e3ece4; } body[data-route="assistant"] .as-assistant { background: #fff; border: 1px solid #e3d9cb; }
+body[data-route="assistant"] .as-error { background: #fdeaea; border: 0; } body[data-route="assistant"] .as-urgent { background: #fde8d9; border: 1px solid #e9a98b; } body[data-route="assistant"] .as-medical { background: #f4ece1; border: 1px solid #e3d9cb; }
+body[data-route="assistant"] .banner-info { background: #f4ece1; color: var(--ink); }
+body[data-route="assistant"] .as-chips .chip, body[data-route="assistant"] .input { background: #fff; border-color: #e3d9cb; }
