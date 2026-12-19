@@ -1,2 +1,6 @@
 supabase
 *.md
+serve.py
+tools
+img/onboarding-sheet.jpg
+images

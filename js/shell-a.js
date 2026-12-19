@@ -12,21 +12,27 @@
       : st === 'due' ? `<div class="banner banner-caution"><span class="icon">${ms('schedule')}</span><span>${t('rem_due')}</span></div>`
       : st === 'overdue' ? `<div class="banner banner-caution"><span class="icon">${ms('schedule')}</span><span>${t('rem_over')}</span></div>`
       : left <= 14 ? `<div class="banner banner-caution"><span class="icon">${ms('schedule')}</span><span>${t('rem_upcoming', { n: left })}</span></div>` : '';
-    const stats = st === 'paused' ? stat(t('your_plan'), t('st_paused'), t('restarts'))
-      : stat(t('next_test'), NC.fmtShort(day), NC.firstOf(m) ? t('first_name') : t('yearly'), pill(st))
-        + stat(left > 0 ? t('days_to_go') : t('test_day'), left > 0 ? left : left === 0 ? t('today') : t('now'), planned ? t('you_picked') : t('guideline_date'))
-        + (nv ? stat(t('vax'), NC.fmtShort(nv.date), t('vax_sub', { w: nv.weeks })) : lr ? stat(t('last_result'), NC.saidWord(lr.doctorSaid), `${t('doctor_said')} · ${NC.fmtShort(NC.parse(lr.testDate))}`) : '');
-    return `<section class="st-greet"><div><h1 class="h-display">${NC.greet()}, ${esc(m.name)}</h1><p class="muted">${t('baby_is', { a: NC.babyAge(m.birthDate) })} · ${NC.treatWord(m.treatment)}</p></div>
+    const first = NC.firstOf(m) ? t('first_name') : t('yearly');
+    const big = st === 'paused' ? `<span class="hm-word">${t('st_paused')}</span>`
+      : left > 0 ? `<b class="hm-num">${left}</b><span class="hm-unit">${t('days_to_go')}</span>`
+      : `<span class="hm-word">${left === 0 ? t('today') : t('now')}</span>`;
+    const lines = st === 'paused' ? `<p class="hm-line">${t('your_plan')} · ${t('restarts')}</p>`
+      : `<p class="hm-line"><b>${t('next_test')}:</b> ${NC.fmtShort(day)} · ${first}</p><p class="hm-line muted">${planned ? t('you_picked') : t('guideline_date')}</p>`
+        + (nv ? `<p class="hm-line"><b>${t('vax')}:</b> ${NC.fmtShort(nv.date)} · ${t('vax_sub', { w: nv.weeks })}</p>` : lr ? `<p class="hm-line"><b>${t('last_result')}:</b> ${NC.saidWord(lr.doctorSaid)} · ${NC.fmtShort(NC.parse(lr.testDate))}</p>` : '');
+    const row = (go, icon, title, sub) => `<button class="hm-row" data-go="${go}"><span class="hm-ri" aria-hidden="true">${ms(icon)}</span><span><b>${title}</b><small>${sub}</small></span><span class="hm-chev" aria-hidden="true">${ms('chevron_right')}</span></button>`;
+    return `<section class="hm-head"><div><h1 class="hm-h">${NC.greet()}, ${esc(m.name)}</h1><p class="hm-pill">${t('baby_is', { a: NC.babyAge(m.birthDate) })} · ${NC.treatWord(m.treatment)}</p></div>
         <button class="fl-avatar" data-go="settings" aria-label="${t('settings')}">${esc(m.name).charAt(0)}</button></section>
-      ${banner}<div class="st-stats">${stats}</div>
-      <div class="fl-actions">${st === 'paused'
-        ? `<button class="btn btn-primary act" data-go="pregnant"><span class="ai" aria-hidden="true">${ms('child_friendly')}</span><span>${t('restart')}</span></button>`
-        : `<button class="btn btn-primary act" data-go="pick"><span class="ai" aria-hidden="true">${ms('calendar_month')}</span><span>${planned ? t('change_day') : t('pick_day')}</span></button>
-           <button class="btn btn-secondary act" data-go="result"><span class="ai" aria-hidden="true">${ms('add')}</span><span>${t('add_result')}</span></button>`}</div>
-      ${st === 'paused' ? '' : `<div class="a-cards">
-        <button class="fl-card c1" data-go="plan"><span class="ic" aria-hidden="true">${ms('clinical_notes')}</span><span><b>${t('plan_card')}</b><small>${t('plan_card_sub')}</small></span></button>
-        <button class="fl-card c2" data-go="prep"><span class="ic" aria-hidden="true">${ms('checklist')}</span><span><b>${t('prep_card')}</b><small>${t('prep_card_sub', { n: done, m: NC.PREP.length })}</small></span></button></div>
-      <section class="card card-accent stack"><div class="sec-head"><div><h2 class="h-card">${t('share_wa')}</h2><p class="small">${t('share_wa_sub')}</p></div>${ms('family_restroom').replace('class="ms"', 'class="ms sec-ic"')}</div>${NC.waShareBtn()}</section>`}`;
+      ${banner}
+      <article class="hm-hero"><header>${st === 'paused' ? t('your_plan') : t('next_test')}${st === 'paused' ? '' : pill(st)}</header><div class="hm-body"><p class="hm-big">${big}</p>${lines}</div></article>
+      <h2 class="hm-sec">${t('hm_quick')}</h2>
+      <div class="hm-acts${st === 'paused' ? '' : ' two'}">${st === 'paused'
+        ? `<button class="hm-act" data-go="pregnant"><span class="hm-ai" aria-hidden="true">${ms('child_friendly')}</span>${t('restart')}</button>`
+        : `<button class="hm-act" data-go="prep"><span class="hm-ai" aria-hidden="true">${ms('checklist')}</span>${t('prep_card')}</button>
+           <button class="hm-act" data-go="result"><span class="hm-ai" aria-hidden="true">${ms('add')}</span>${t('add_result')}</button>`}</div>
+      ${st === 'paused' ? '' : `<h2 class="hm-sec">${t('hm_ask')}</h2><div class="hm-qs">${['as_s1', 'as_s2', 'as_s3', 'as_s4', 'as_s5'].map(k => `<button type="button" class="hm-q" data-action="ask" data-q="${esc(t(k))}">${ms('chat_bubble')}<span>${t(k)}</span></button>`).join('')}</div>
+      <h2 class="hm-sec">${t('hm_plan')}</h2><div class="hm-list">
+        ${row('plan', 'clinical_notes', t('plan_card'), t('plan_card_sub'))}${row('prep', 'checklist', t('prep_card'), t('prep_card_sub', { n: done, m: NC.PREP.length }))}${row('assistant', 'chat', t('as_title'), t('as_cta_b'))}</div>
+      <section class="card card-accent stack hm-share"><div class="sec-head"><div><h2 class="h-card">${t('share_wa')}</h2><p class="small">${t('share_wa_sub')}</p></div>${ms('family_restroom').replace('class="ms"', 'class="ms sec-ic"')}</div>${NC.waShareBtn()}</section>`}`;
   }
 
   NC.start({

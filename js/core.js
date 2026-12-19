@@ -47,7 +47,7 @@
   const loc = () => S.lang === 'hi' ? 'hi-IN' : 'en-IN';
   const fmt = d => d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' });
   const fmtShort = d => d.toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
-  const pickEmpty = () => `<span class="ic empty" aria-hidden="true">${ms('calendar_month')}</span><span><small>${t('your_day')}</small><b>${t('f_choose')}</b><span class="small muted">${t('f_tap_cal')}</span></span>`;
+  const pickEmpty = () => `<span class="ic empty" aria-hidden="true">${ms('calendar_month')}</span><span><small>${t('your_day')}</small><b>${t('f_choose')}</b><span class="small muted">${t('pk_tap')}</span></span><button type="button" class="btn btn-secondary btn-sm cal-cta" data-action="open-cal">${ms('calendar_month')}${t('pk_open')}</button>`;
   const fmtMid = d => d.getFullYear() === today().getFullYear() ? fmtShort(d) : fmt(d);   // wide cards: add the year only when it is not this year
   const fmtLong = d => d.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === today().getFullYear() ? undefined : 'numeric' });
   const fmtEn = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -132,8 +132,7 @@
         : `<h2>${view.toLocaleDateString(loc(), { month: 'long', year: 'numeric' })}</h2>`;
       const dows = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'short' }));
       host.innerHTML = `<div class="cal-head">${title}<div class="cal-nav"><button type="button" data-step="-1" aria-label="${t('prev_month')}" ${view <= minM ? 'disabled' : ''}>‹</button><button type="button" data-step="1" aria-label="${t('next_month')}" ${view >= maxM ? 'disabled' : ''}>›</button></div></div>
-        <div class="cal-dow">${dows.map(x => `<span>${x}</span>`).join('')}</div><div class="cal-grid">${cells}</div>
-        <div class="cal-legend"><span><i class="k-today"></i>${t('today')}</span>${o.sug ? `<span><i class="k-sugg"></i>${t('suggested')}</span>` : ''}${o.vax ? `<span><i class="k-vax"></i>${t('cal_vax')}</span>` : ''}<span><i class="k-pick"></i>${o.pickLabel}</span></div>`;
+        <div class="cal-dow">${dows.map(x => `<span>${x}</span>`).join('')}</div><div class="cal-grid">${cells}</div>`;
       o.onPick(input.value ? parse(input.value) : null);
     };
     const clamp = d => { view = d < minM ? minM : d > maxM ? maxM : d; };
@@ -150,10 +149,10 @@
   function birthCalendar(v, calId, inputId, cardId, label, extraLine) {
     const host = v.querySelector('#' + calId); if (!host) return;
     const t0 = today();
-    calendar(host, v.querySelector('#' + inputId), { min: addYears(t0, -5), max: t0, start: t0, sug: '', vax: '', jump: true, pickLabel: t('birth_date_lbl'),
+    return calendar(host, v.querySelector('#' + inputId), { min: addYears(t0, -5), max: t0, start: t0, sug: '', vax: '', jump: true, pickLabel: t('birth_date_lbl'),
       onPick: sel => { v.querySelector('#' + cardId).innerHTML = sel
         ? `<span class="ic" aria-hidden="true">${sel.getDate()}</span><span><small>${label}</small><b>${fmtLong(sel)}</b>${extraLine ? `<span class="small muted">${extraLine(sel)}</span>` : ''}</span>`
-        : `<span class="ic empty" aria-hidden="true">${ms('calendar_month')}</span><span><small>${label}</small><b>${t('f_choose')}</b><span class="small muted">${t('f_tap_cal')}</span></span>`; } });
+        : `<span class="ic empty" aria-hidden="true">${ms('calendar_month')}</span><span><small>${label}</small><b>${t('f_choose')}</b><span class="small muted">${t(host.closest('details') ? 'pk_tap' : 'f_tap_cal')}</span></span>${host.closest('details') ? `<button type="button" class="btn btn-secondary btn-sm cal-cta" data-action="open-cal">\${ms('calendar_month')}\${t('pk_open')}</button>` : ''}`; } });
   }
   // A tappable date card that opens its calendar and closes after a pick (Add a result).
   function dateCard(v, btnId, calId, input, label, o) {
@@ -225,7 +224,7 @@
     if (md.nc_clinician) { await DB.createClinician(md.nc_clinician); S.draft = null; return refresh('c-home').then(() => toast(`Welcome, ${md.nc_clinician.name}.`)); }
     // New Google user: continue sign-up step 1 with her Google name and email.
     const keep = S.draft && S.draft.qrCode ? S.draft : {};
-    S.draft = { ...keep, step: 1, google: true, name: keep.name || md.given_name || (md.full_name || md.name || '').split(' ')[0] || '', email: user.email };
+    S.draft = { ...keep, step: 2, google: true, name: keep.name || md.given_name || (md.full_name || md.name || '').split(' ')[0] || '', email: user.email };
     S.authRole = 'mother'; savePrefs(); go('signup');
   }
   function downloadIcs(day, yearly) {
@@ -245,30 +244,57 @@
       <div class="card gc c2"><h3><span class="ic" aria-hidden="true"><span class="ms">favorite</span></span>${t('gy_t')}</h3><p>${t('gy_b')}</p></div>
       <div class="card gc c3"><h3><span class="ic" aria-hidden="true"><span class="ms">bedtime</span></span>${t('gp_t')}</h3><p>${t('gp_b')}</p></div>
       <div class="card gc c4"><h3><span class="ic" aria-hidden="true"><span class="ms">location_on</span></span>${t('gwh_t')}</h3><p>${t('gwh_b')}</p><a class="btn btn-secondary" href="${MAPS}" target="_blank" rel="noopener">${t('labs')}</a></div>
+      <div class="card gc as-cta"><h3><span class="ic" aria-hidden="true"><span class="ms">chat</span></span>${t('as_cta_t')}</h3><p>${t('as_cta_b')}</p><button class="btn btn-secondary" data-go="assistant">${t('as_cta')}</button></div>
       <div class="banner banner-info"><span class="icon">${ms('info')}</span><span>${t('g_note')}</span></div></div>`;
+
+  // Assistant chat (kept in memory only, never saved in the browser). js/faq.js picks a pre-written answer; there is no server and no API key.
+  let chatLog = [], birthCal = null, pickCal = null;
+  const chatHtml = () => chatLog.map(m => `<div class="as-msg as-${m.role}${m.kind ? ' as-' + m.kind : ''}"><span class="as-who">${m.role === 'user' ? t('as_you') : t('as_bot')}</span><p>${esc(m.content)}</p></div>`).join('');
+  function sendAsk(text) {
+    text = String(text || '').trim().slice(0, 500); if (!text) return;
+    chatLog.push({ role: 'user', content: text });
+    const a = window.NCFAQ.ask(text, t);
+    chatLog.push({ role: 'assistant', content: a.reply, kind: a.kind });
+    paintChat();
+  }
+  function paintChat() { const el = document.getElementById('as-log'); if (!el) return; el.innerHTML = chatHtml(); el.scrollTop = el.scrollHeight; const c = document.getElementById('as-chips'); if (c) c.hidden = chatLog.length > 0 && chatLog[chatLog.length - 1].kind !== 'off_topic'; }
 
   const screens = {
     /* ---- Front door ---- */
     // Landing page: the first thing signed-out visitors see. Its buttons lead into sign-up and log-in.
     welcome: { bare: true, html: () => {
-      const tile = (ic, k) => `<article class="lp-feat"><span class="lp-ic" aria-hidden="true">${ms(ic)}</span><h3>${t(k + '_t')}</h3><p>${t(k + '_b')}</p></article>`;
+      const stepVis = i => [
+        `<div class="fp-h">NextCheck</div><div class="mv-field"><small>${t('lp_v1_l')}</small><b>${ms('calendar_month')}12 / 12 / 2026</b></div><div class="mv-pill mv-dark">${t('lp_v1_c')}</div>`,
+        `<div class="fp-h">${t('lp_m1_h')}</div><div class="mv-days"><span>${t('lp_v2_d1')}</span><span class="on">${t('lp_v2_d2')}</span><span>${t('lp_v2_d3')}</span></div><div class="mv-card"><small>${t('lp_m1_b')}</small><b>${t('lp_m1_c')}</b></div><div class="mv-pill">${ms('event')}${t('lp_v2_c')}</div>`,
+        `<div class="fp-h">${t('lp_m3_h')}</div><div class="mv-ok">${ms('check_circle')}</div><div class="mv-field"><small>${t('lp_v3_l')}</small><b>${t('lp_v3_d')}</b></div>`
+      ][i];
+      const featVis = k => ({
+        lp_f1: `<div class="mv-steps"><span><em>1</em>${t('lp_g1')}</span><span><em>2</em>${t('lp_g2')}</span><span><em>3</em>${t('lp_g3')}</span></div>`,
+        lp_f2: `<div class="mv-list"><span>${ms('check_circle')}${t('lp_m2_1')}</span><span>${ms('check_circle')}${t('lp_m2_2')}</span><span class="off">${ms('radio_button_unchecked')}${t('lp_m2_3')}</span></div>`,
+        lp_f3: `<div class="mv-chatcard"><div class="mv-who"><i></i><b>${t('lp_v5_n')}</b></div><div class="mv-chat">${t('lp_v5_t')}</div><div class="mv-pill mv-green">${ms('chat')}WhatsApp</div></div>`,
+        lp_f4: `<div class="mv-chartcard"><div class="mv-bars"><i style="height:38%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:70%"></i></div><div class="mv-pill">${ms('description')}${t('lp_v7')}</div></div>`,
+        lp_f5: `<div class="mv-lang"><span class="on">English</span><span>हिन्दी</span></div><div class="mv-hello"><b>Hello</b><b>नमस्ते</b></div>`
+      })[k];
+      const tile = (ic, k) => `<article class="lp-feat"><h3>${t(k + '_t')}</h3><p>${t(k + '_b')}</p><div class="lp-vis-s" aria-hidden="true">${featVis(k)}</div></article>`;
       const ctas = `<div class="lp-ctas"><button class="btn btn-primary" data-action="start-signup">${t('w_create')}</button><button class="btn btn-secondary" data-action="to-login" data-role="mother">${t('w_login')}</button></div>`;
       return `<div class="lp">
-        <header class="lp-top"><div class="lp-in"><div class="fl-brand">${LOGO}NextCheck</div><div class="lp-top-r">${langSelect()}<button class="btn btn-ghost btn-sm" data-action="to-login" data-role="mother">${t('w_login')}</button></div></div></header>
+        <header class="lp-top"><div class="lp-in"><div class="fl-brand">${LOGO}NextCheck</div>
+          <nav class="lp-nav" aria-label="NextCheck">${[['lp_nav1', 'lp-why'], ['lp_nav2', 'lp-how'], ['lp_nav3', 'lp-care']].map(([k, id]) => `<button type="button" data-action="scroll" data-target="${id}">${t(k)}</button>`).join('')}</nav>
+          <div class="lp-top-r">${langSelect()}<button class="btn btn-ghost btn-sm" data-action="to-login" data-role="mother">${t('w_login')}</button><button class="btn btn-sm lp-gs" data-action="start-signup">${t('lp_gs')}</button></div></div></header>
         <section class="lp-hero"><div class="lp-in lp-hero-in">
           <div class="lp-hero-text"><p class="lp-kicker">${t('lp_kicker')}</p><h1>${t('w_title')}</h1><p class="lead">${t('w_lead')}</p>${ctas}
             <button class="btn btn-ghost lp-qr" data-go="qr-pick">${ms('qr_code_scanner')}${t('w_qr')}</button>
             ${S.lang === 'hi' ? `<p class="small muted">${t('draft_hi')}</p>` : ''}</div>
-          <div class="fl-demo"><figure class="lp-art">${window.NCART ? window.NCART.hero(t('lp_img1_alt')) : ''}</figure><div class="lp-badge" aria-hidden="true"><small>${t('w_demo_over')}</small><strong>${t('w_demo_days')}</strong><small>${t('w_demo_under')}</small></div></div>
+          <div class="lp-hero-vis"><div class="lp-arch" aria-hidden="true"></div>
+            <img class="lp-hmb" src="img/mother-baby.jpg" alt="${t('lp_mb_alt')}" width="615" height="312">
+            <div class="lp-shot lp-hshot" style="--x:64.4%" role="img" aria-label="${t('lp_sc3_alt')}"></div>
+            <div class="lp-chips" aria-hidden="true"><span>${ms('event')}${t('lp_m1_h')}</span><span>${ms('checklist')}${t('lp_m2_h')}</span><span>${ms('forum')}${t('lp_chip3')}</span></div></div>
         </div></section>
-        <section class="lp-sec lp-banner-sec"><div class="lp-in"><h2>${t('lp_banner_t')}</h2><p class="lp-banner-sub">${t('lp_banner_b')}</p><figure class="lp-banner">${window.NCART ? window.NCART.banner(t('lp_banner_alt')) : ''}</figure></div></section>
-        <section class="lp-sec"><div class="lp-in"><h2>${t('lp_why_t')}</h2>
-          <div class="lp-why-grid"><div class="lp-why"><p>${t('lp_why_1')}</p><p><b>${t('lp_why_2')}</b></p><p>${t('lp_why_3')}</p></div><figure class="lp-art2">${window.NCART ? window.NCART.why(t('lp_img2_alt')) : ''}</figure></div></div></section>
-        <section class="lp-sec lp-tint"><div class="lp-in"><h2>${t('lp_how_t')}</h2>
-          <ol class="lp-steps">${['lp_s1', 'lp_s2', 'lp_s3'].map((k, i) => `<li><span class="lp-num" aria-hidden="true">${i + 1}</span><div><h3>${t(k + '_t')}</h3><p>${t(k + '_b')}</p></div></li>`).join('')}</ol></div></section>
-        <section class="lp-sec"><div class="lp-in"><h2>${t('lp_feat_t')}</h2>
-          <div class="lp-grid">${tile('menu_book', 'lp_f1')}${tile('checklist', 'lp_f2')}${tile('family_restroom', 'lp_f3')}${tile('history', 'lp_f4')}${tile('translate', 'lp_f5')}</div></div></section>
-        <section class="lp-sec lp-tint"><div class="lp-in lp-split">
+        <section class="lp-sec lp-cream" id="lp-why"><div class="lp-in"><div class="lp-whycard"><h2>${t('lp_why_t')}</h2><p>${t('lp_why_1')}</p><p><b>${t('lp_why_2')}</b></p><p>${t('lp_why_3')}</p></div></div></section>
+        <section class="lp-sec lp-cream" id="lp-how"><div class="lp-in"><h2>${t('lp_how_t')}</h2>
+          <ol class="lp-shots">${[['6.5%', 'lp_sc1'], ['35.4%', 'lp_sc2'], ['64.4%', 'lp_sc3'], ['93.4%', 'lp_sc4']].map(([x, k], i) => `<li><div class="lp-shot" style="--x:${x}" role="img" aria-label="${t(k + '_alt')}"></div><h3 class="fl-lab"><span>0${i + 1} /</span> ${t(k)}</h3></li>`).join('')}</ol></div></section>
+
+        <section class="lp-sec lp-cream" id="lp-care"><div class="lp-in lp-split">
           <div><h2>${t('lp_clinic_t')}</h2><p>${t('lp_clinic_b')}</p><button class="btn btn-secondary" data-action="to-login" data-role="clinician">${ms('stethoscope')}${t('lp_clinic_cta')}</button></div>
           <div><h2>${t('lp_priv_t')}</h2><ul class="lp-checks">${['lp_priv_1', 'lp_priv_2', 'lp_priv_3', 'lp_priv_4'].map(k => `<li>${ms('check_circle')}<span>${t(k)}</span></li>`).join('')}</ul></div>
         </div></section>
@@ -300,44 +326,45 @@
     login: { bare: true, html: () => { const clin = S.authRole === 'clinician'; return authShell(`<form id="login-form" class="stack" novalidate>
         <header class="auth-head"><h1 class="h-screen">${clin ? 'Welcome back' : t('a_login_title')}</h1><p class="muted small">${clin ? 'Log in to see the mothers you follow up.' : t('a_login_sub')}</p></header>
         ${roleSwitch()}
-        ${field('f-lemail', clin ? 'Email' : t('f_email'), 'email', 'email', 'mail')}
-        <div class="field"><div class="label-row"><label for="f-lpw">${clin ? 'Password' : t('f_pw')}</label><a href="#" class="small" data-action="forgot">${clin ? 'Forgot password?' : t('a_forgot')}</a></div>
+        ${clin ? `${field('f-lemail', 'Email', 'email', 'email', 'mail')}
+        <div class="field"><div class="label-row"><label for="f-lpw">Password</label><a href="#" class="small" data-action="forgot">Forgot password?</a></div>
           <div class="input-icon">${ms('lock')}<input id="f-lpw" class="input" type="password" autocomplete="current-password"><button type="button" class="eye" data-action="eye" data-for="f-lpw" aria-label="${t('show_pw')}">${ms('visibility')}</button></div></div>
         ${err('e-login')}
-        <button class="btn btn-primary btn-block" type="submit">${clin ? 'Log in' : t('a_login_btn')}</button>
-        <div class="or"><span>${clin ? 'or' : t('or')}</span></div>
-        ${clin ? `<button class="btn btn-secondary btn-block" type="button" data-action="sso">${ms('verified_user')}Continue with hospital login</button>` : `<button class="btn btn-google btn-block" type="button" data-action="google">${GOOGLE}<span>${t('a_google')}</span></button>`}
+        <button class="btn btn-primary btn-block" type="submit">Log in</button>
+        <div class="or"><span>or</span></div>
+        <button class="btn btn-secondary btn-block" type="button" data-action="sso">${ms('verified_user')}Continue with hospital login</button>`
+        : `${err('e-login')}<button class="btn btn-google btn-block" type="button" data-action="google">${GOOGLE}<span>${t('a_google')}</span></button><p class="small center muted">${t('su_google_only')}</p>`}
         <p class="small center muted">${clin ? 'New here?' : t('a_new')} <a href="#" data-action="${clin ? 'to-csignup' : 'start-signup'}">${clin ? 'Create a care team account' : t('w_create')}</a></p></form>`); } },
 
     signup: { bare: true, html: () => {
-      const d = (S.draft && typeof S.draft.step === 'number') ? S.draft : (S.draft = { step: 1 }), total = d.qrCode ? 4 : 3, q = d.qrCode ? { id: d.qrCode } : null;
+      const d = (S.draft && typeof S.draft.step === 'number') ? S.draft : (S.draft = { step: 1 }), total = d.qrCode ? 7 : 6, q = d.qrCode ? { id: d.qrCode } : null;
       const clinicName = d.clinicName || '';
-      const bar = `<div class="steps-bar" aria-label="${t('a_step', { n: d.step, m: total })}">${Array.from({ length: total }, (_, i) => `<i class="${i < d.step ? 'on' : ''}"></i>`).join('')}<span>${t('a_step', { n: d.step, m: total })}</span></div>`;
-      const back = d.step > 1 && d.step < 4 ? `<button type="button" class="link-back" data-action="step-back">${ms('arrow_back')}${t('a_back')}</button>` : '';
-      const banner = q && d.step < 4 ? `<div class="banner banner-info"><span class="icon">${ms('qr_code_2')}</span><span>${t('qr_banner', { c: esc(clinicName) })}</span></div>` : '';
+      const pos = d.step - 1;
+      const bar = d.step >= 2 ? `<div class="steps-bar" aria-label="${t('a_step', { n: Math.min(pos, total), m: total })}">${Array.from({ length: total }, (_, i) => `<i class="${i < pos ? 'on' : ''}"></i>`).join('')}<span>${t('a_step', { n: Math.min(pos, total), m: total })}</span></div>` : '';
+      const back = d.step > 2 && d.step < 8 ? `<button type="button" class="link-back" data-action="step-back">${ms('arrow_back')}${t('a_back')}</button>` : '';
+      const banner = q && d.step < 8 ? `<div class="banner banner-info"><span class="icon">${ms('qr_code_2')}</span><span>${t('qr_banner', { c: esc(clinicName) })}</span></div>` : '';
+      const qhead = (label, title, sub) => `<header class="auth-head"><p class="su-lab">${String(pos).padStart(2, '0')} / ${label}</p><h1 class="h-screen">${title}</h1>${sub ? `<p class="muted small">${sub}</p>` : ''}</header>`;
+      const nextBtn = (txt) => `<button class="btn btn-primary btn-block" type="submit">${txt || t('a_next')}</button>`;
+      const gline = d.google ? `<div class="g-done">${GOOGLE}<span>${t('a_google_as', { e: esc(d.email) })}</span></div><button type="button" class="btn btn-ghost btn-sm switch-acct" data-action="switch-account">${ms('swap_horiz')}${t('a_switch')}</button>` : '';
       let body = '';
-      if (d.step === 1) body = `<form id="s1-form" class="stack" novalidate>
-          <header class="auth-head"><h1 class="h-screen">${t('a_create_title')}</h1><p class="muted small">${t('a_create_sub')}</p></header>${banner}
-          ${d.google ? `<div class="g-done">${GOOGLE}<span>${t('a_google_as', { e: esc(d.email) })}</span></div><button type="button" class="btn btn-ghost btn-sm switch-acct" data-action="switch-account">${ms('swap_horiz')}${t('a_switch')}</button>${field('f-sname', t('f_name'), 'text', 'given-name', 'person', d.name || '')}`
-            : `<button class="btn btn-google btn-block" type="button" data-action="google">${GOOGLE}<span>${t('a_google')}</span></button><div class="or"><span>${t('a_or_email')}</span></div>
-               ${field('f-sname', t('f_name'), 'text', 'given-name', 'person', d.name || '')}${field('f-semail', t('f_email'), 'email', 'email', 'mail', d.email || '', '', 'inputmode="email"')}${field('f-spw', t('f_pw'), 'password', 'new-password', 'lock', '', t('f_pw_hint'))}`}
-          <div class="field"><label for="f-mobile">${t('f_mobile')}</label><div class="input-icon phone">${ms('smartphone')}<span class="cc">+91</span><input id="f-mobile" class="input" inputmode="numeric" autocomplete="tel-national" maxlength="10" value="${esc(d.mobile || '')}"></div><span class="hint">${t('f_mobile_hint')}</span>${err('e-mobile')}</div>
-          <label class="agree"><input type="checkbox" id="f-adult" ${d.adult ? 'checked' : ''}><span class="box" aria-hidden="true"></span><span>${t('c_adult')}</span></label>${err('e-adult')}
-          <button class="btn btn-primary btn-block" type="submit">${t('a_next')}</button>
-          <p class="small center muted">${t('a_have')} <a href="#" data-action="to-login" data-role="mother">${t('w_login')}</a></p></form>`;
-      if (d.step === 2) body = `<form id="s2-form" class="stack" novalidate>${back}<header class="auth-head"><h1 class="h-screen">${t('s2_title')}</h1></header>${banner}
-          <div class="field"><span class="label-text">${t('f_birth')}</span><div id="birth-card" class="cal-picked" aria-live="polite"></div><div id="cal-birth" class="cal" role="group" aria-label="${t('f_birth')}"></div><input type="hidden" id="f-birth" value="${esc(d.birth || '')}">${err('e-birth')}</div>
-          ${choices('treat', t('f_treat'), TREAT.map(([v, k]) => [v, t(k)]), d.treat)}${err('e-treat')}
-          <div class="field"><label for="f-hosp">${t('f_hosp')}</label><input id="f-hosp" class="input" value="${esc(d.hosp || '')}"></div>
-          <button class="btn btn-primary btn-block" type="submit">${t('a_next')}</button></form>`;
-      if (d.step === 3) body = `<form id="s3-form" class="stack" novalidate>${back}<header class="auth-head"><h1 class="h-screen">${t('s3_title')}</h1></header>
+      if (d.step === 1) body = `<div class="stack"><header class="auth-head"><p class="su-lab">${t('su_l1')}</p><h1 class="h-screen">${t('a_create_title')}</h1><p class="muted small">${t('a_create_sub')}</p></header>${banner}
+          <button class="btn btn-google btn-block" type="button" data-action="google">${GOOGLE}<span>${t('a_google')}</span></button><p class="small center muted">${t('su_google_only')}</p>
+          <p class="small center muted">${t('a_have')} <a href="#" data-action="to-login" data-role="mother">${t('w_login')}</a></p></div>`;
+      if (d.step === 2) body = `<form id="sq-form" class="stack" novalidate>${qhead(t('ql_name'), t('q_name'), t('q_name_sub'))}${banner}${gline}${field('f-sname', t('f_name'), 'text', 'given-name', 'person', d.name || '')}${nextBtn()}</form>`;
+      if (d.step === 3) body = `<form id="sq-form" class="stack" novalidate>${back}${qhead(t('su_l2'), t('su_q_birth'))}${banner}
+          <div class="field"><div id="birth-card" class="cal-picked" aria-live="polite"></div><div id="cal-birth" class="cal" role="group" aria-label="${t('f_birth')}"></div><input type="hidden" id="f-birth" value="${esc(d.birth || '')}">${err('e-birth')}</div>${nextBtn()}</form>`;
+      if (d.step === 4) body = `<form id="sq-form" class="stack" novalidate>${back}${qhead(t('ql_preg'), t('q_treat'), t('q_treat_sub'))}${banner}${choices('treat', t('q_treat'), TREAT.map(([v, k]) => [v, t(k)]), d.treat)}${err('e-treat')}${nextBtn()}</form>`;
+      if (d.step === 5) body = `<form id="sq-form" class="stack" novalidate>${back}${qhead(t('ql_hosp'), t('q_hosp'), t('q_hosp_sub'))}${banner}<div class="field"><label class="sr-only" for="f-hosp">${t('f_hosp')}</label><input id="f-hosp" class="input" value="${esc(d.hosp || '')}"></div>${nextBtn()}</form>`;
+      if (d.step === 6) body = `<form id="sq-form" class="stack" novalidate>${back}${qhead(t('ql_mob'), t('q_mobile'))}${banner}
+          <div class="field"><div class="input-icon phone">${ms('smartphone')}<span class="cc">+91</span><input id="f-mobile" class="input" inputmode="numeric" autocomplete="tel-national" maxlength="10" aria-label="${t('f_mobile')}" value="${esc(d.mobile || '')}"></div><span class="hint">${t('f_mobile_hint')}</span>${err('e-mobile')}</div>
+          <label class="agree"><input type="checkbox" id="f-adult" ${d.adult ? 'checked' : ''}><span class="box" aria-hidden="true"></span><span>${t('c_adult')}</span></label>${err('e-adult')}${nextBtn()}</form>`;
+      if (d.step === 7) body = `<form id="sq-form" class="stack" novalidate>${back}${qhead(t('su_l3'), t('s3_title'))}
           <div class="tile tile-row">${ms('inventory_2')}<div><b>${t('p1_t')}</b><p class="small muted">${t('p1')}</p></div></div>
           <div class="tile tile-row">${ms('lock')}<div><b>${t('p2_t')}</b><p class="small muted">${t('p2')}</p></div></div>
           <div class="tile tile-row">${ms('block')}<div><b>${t('p3_t')}</b><p class="small muted">${t('p3')} ${t('p4')}</p></div></div>
           <label class="agree"><input type="checkbox" id="f-consent"><span class="box" aria-hidden="true"></span><span>${t('c_consent')}</span></label>${err('e-consent')}
-          <p class="small"><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a><span class="sep" aria-hidden="true">·</span><a href="#" data-action="page" data-page="page-terms">${t('terms')}</a></p>
-          <button class="btn btn-primary btn-block" type="submit">${t('s3_btn')}</button></form>`;
-      if (d.step === 4) { const doc = null; body = `<div class="stack"><header class="auth-head"><span class="share-ic">${ms('local_hospital')}</span><h1 class="h-screen">${t('share_title')}</h1></header>
+          <p class="small"><a href="#" data-action="page" data-page="page-privacy">${t('privacy')}</a><span class="sep" aria-hidden="true">·</span><a href="#" data-action="page" data-page="page-terms">${t('terms')}</a></p>${nextBtn(t('s3_btn'))}</form>`;
+      if (d.step === 8) { const doc = null; body = `<div class="stack"><header class="auth-head"><span class="share-ic">${ms('local_hospital')}</span><p class="su-lab">${String(Math.min(pos, 7)).padStart(2, '0')} / ${t('su_l4')}</p><h1 class="h-screen">${t('share_title')}</h1></header>
           <p>${t('share_body', { d: esc(doc ? doc.name : 'Your care team'), c: esc(clinicName) })}</p>
           <div class="tile"><small>${t('share_sees')}</small><span>${ms('check')} ${t('share_s1')}</span><span>${ms('check')} ${t('share_s2')}</span><span>${ms('close')} ${t('share_not')}</span></div>
           <button class="btn btn-primary btn-block" data-action="share-clinic" data-yes="1">${t('share_yes')}</button>
@@ -346,6 +373,13 @@
     } },
 
     /* ---- Mother: shared main screens (each version adds its own 'home') ---- */
+    assistant: { title: () => t('as_title'), back: 'guide', html: () => `<h1 class="h-screen">${t('as_title')}</h1>
+      <p class="muted">${t('as_intro')}</p>
+      <div class="banner banner-info"><span class="icon">${ms('info')}</span><span>${t('as_note')}</span></div>
+      <div id="as-log" class="as-log" role="log" aria-live="polite" aria-label="${t('as_title')}">${chatHtml()}</div>
+      <div class="as-chips" id="as-chips">${['as_s1', 'as_s2', 'as_s3'].map(k => `<button type="button" class="chip" data-ask="${t(k)}">${t(k)}</button>`).join('')}</div>
+      <form id="as-form" class="as-form" novalidate><label class="sr-only" for="f-ask">${t('as_ph')}</label><input id="f-ask" class="input" maxlength="500" autocomplete="off" placeholder="${t('as_ph')}"><button class="btn btn-primary" type="submit">${t('as_send')}</button></form>` },
+
     guide: { title: () => t('nav_guide'), main: 'guide', html: () => `<h1 class="h-screen">${t('g_h')}</h1>${guideHtml()}` },
 
     history: { title: () => t('nav_history'), main: 'history', html: () => {
@@ -397,9 +431,12 @@
     pick: { title: () => t('pick_day'), back: 'home', html: () => {
       const m = M(), due = dueOf(m), nv = vaxOf(m), t0 = today();
       const sug = m.plannedDate && parse(m.plannedDate) >= t0 ? m.plannedDate : '';   // nothing is chosen for her; the calendar still marks the guideline day
-      return `<form id="pick-form" class="stack" novalidate><h1 class="h-screen">${t('pick_title')}</h1>
+      const quick = [[1, 'pk_tomorrow'], [3, 'pk_3d'], [7, 'pk_7d'], [14, 'pk_14d']].map(([n, k]) => [iso(addDays(t0, n)), t(k) + ' · ' + fmtShort(addDays(t0, n))]);
+      if (due >= t0 && due <= addYears(t0, 1)) quick.push([iso(due), t('pk_guideline') + ' · ' + fmtShort(due)]);
+      return `<form id="pick-form" class="stack" novalidate><header class="auth-head"><p class="su-lab">${t('pk_lab')}</p><h1 class="h-screen">${t('pick_title')}</h1></header>
         ${nv ? `<div class="banner banner-helper"><span class="icon">${ms('vaccines')}</span><span>${t('vax_banner', { w: nv.weeks, d: fmt(nv.date) })}<br><button type="button" class="btn btn-secondary btn-sm vax-pick" id="pick-vax" data-day="${iso(nv.date)}">${t('pick_vax', { d: fmtShort(nv.date) })}</button></span></div>` : ''}
-        <div id="pick-card" class="cal-picked" aria-live="polite">${sug ? '' : pickEmpty()}</div><div id="cal-pick" class="cal" role="group" aria-label="${t('your_day')}"></div>
+        <div class="field"><span class="label-text">${t('pk_q')}</span><div class="su-chips" role="group" aria-label="${t('pk_q')}">${quick.map(([d, l]) => `<button type="button" class="chip su-chip" data-action="pick-day" data-day="${d}">${l}</button>`).join('')}</div></div>
+        <div id="pick-card" class="cal-picked" aria-live="polite">${sug ? '' : pickEmpty()}</div><details class="su-more"><summary>${t('su_other')}</summary><div id="cal-pick" class="cal" role="group" aria-label="${t('your_day')}"></div></details>
         <input type="hidden" id="f-plan" value="${sug}"><p class="hint">${t('morning_hint')}</p>${err('e-plan')}
         <button class="btn btn-primary btn-block" type="submit" id="plan-save">${t('save_day')}</button></form>
         ${m.plannedDate ? `<section class="card stack">${secHead(t('next_steps'), '', secIcon('task_alt'))}<button class="btn btn-secondary" data-action="add-cal">${ms('event')}${t('add_cal')}</button>${waShareBtn('btn btn-secondary')}<a class="btn btn-ghost" href="${MAPS}" target="_blank" rel="noopener">${t('labs')}</a></section>` : ''}`;
@@ -592,40 +629,23 @@
         apply(res); go(clin ? 'c-home' : 'home'); toast(clin ? `Welcome back, ${res.acct.name}.` : t('welcome_back', { n: esc(res.acct.name) }));
       } catch (err) { toast(loadErr(err)); } finally { busy(false); loginBusy = false; }
     };
+    if (f('as-form')) {
+      f('as-form').onsubmit = e => { e.preventDefault(); const i = f('f-ask'), v = i.value; i.value = ''; sendAsk(v); };
+      view.querySelectorAll('[data-ask]').forEach(b => { b.onclick = () => sendAsk(b.dataset.ask); });
+      paintChat();
+    }
     if (f('qrcode-form')) f('qrcode-form').onsubmit = e => { e.preventDefault(); openQr(f('f-qrcode').value); };
 
-    if (f('s1-form')) f('s1-form').onsubmit = e => {
-      e.preventDefault(); const d = S.draft;
-      ['e-sname', 'e-semail', 'e-spw', 'e-mobile', 'e-adult'].forEach(id => showErr(id, ''));
-      const name = f('f-sname').value.trim(), mobile = f('f-mobile').value.replace(/\D/g, '');
-      let ok = true;
-      if (!name) ok = showErr('e-sname', t('e_name'));
-      if (!d.google) {
-        const email = f('f-semail').value.trim().toLowerCase(), pw = f('f-spw').value;
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ok = showErr('e-semail', t('e_email'));
-        if (pw.length < 8) ok = showErr('e-spw', t('e_pw'));
-        if (ok) { d.email = email; d.pw = pw; }
-      }
-      if (!/^[6-9]\d{9}$/.test(mobile)) ok = showErr('e-mobile', t('e_mobile'));
-      if (!f('f-adult').checked) ok = showErr('e-adult', t('e_adult'));
-      if (!ok) return;
-      d.name = name; d.mobile = mobile; d.adult = true; save();
-      d.step = 2; save(); render();
-    };
-    if (f('cal-birth')) birthCalendar(v, 'cal-birth', 'f-birth', 'birth-card', t('f_birth'), sel => t('first_test', { d: fmt(addDays(sel, 42)) }));
-    if (f('s2-form')) f('s2-form').onsubmit = e => {
-      e.preventDefault(); const d = S.draft, b = f('f-birth').value, tr = (v.querySelector('input[name=treat]:checked') || {}).value;
-      let ok = showErr('e-birth', '') & showErr('e-treat', '');
-      if (!b) ok = showErr('e-birth', t('e_birth'));
-      if (!tr) ok = showErr('e-treat', t('e_treat'));
-      if (!ok) return;
-      d.birth = b; d.treat = tr; d.hosp = f('f-hosp').value.trim(); d.step = 3; save(); render();
-    };
-    if (f('s3-form')) f('s3-form').onsubmit = e => {
-      e.preventDefault(); showErr('e-consent', '');
-      if (!f('f-consent').checked) return showErr('e-consent', t('e_consent'));
-      if (S.draft.qrCode) { S.draft.step = 4; save(); render(); return; }
-      finishSignup();
+    if (f('cal-birth')) birthCal = birthCalendar(v, 'cal-birth', 'f-birth', 'birth-card', t('f_birth'), sel => t('first_test', { d: fmt(addDays(sel, 42)) }));
+    if (f('sq-form')) f('sq-form').onsubmit = e => {      // the sign-up questionnaire: one question per screen
+      e.preventDefault(); const d = S.draft, n = d.step, next = () => { d.step = n + 1; save(); render(); };
+      if (n === 2) { showErr('e-sname', ''); const name = f('f-sname').value.trim(); if (!name) return showErr('e-sname', t('e_name')); d.name = name; return next(); }
+      if (n === 3) { showErr('e-birth', ''); const b = f('f-birth').value; if (!b) return showErr('e-birth', t('e_birth')); d.birth = b; return next(); }
+      if (n === 4) { showErr('e-treat', ''); const tr = (v.querySelector('input[name=treat]:checked') || {}).value; if (!tr) return showErr('e-treat', t('e_treat')); d.treat = tr; return next(); }
+      if (n === 5) { d.hosp = f('f-hosp').value.trim(); return next(); }
+      if (n === 6) { showErr('e-mobile', ''); showErr('e-adult', ''); const mobile = f('f-mobile').value.replace(/\D/g, ''); let ok = true;
+        if (!/^[6-9]\d{9}$/.test(mobile)) ok = showErr('e-mobile', t('e_mobile')); if (!f('f-adult').checked) ok = showErr('e-adult', t('e_adult')); if (!ok) return; d.mobile = mobile; d.adult = true; return next(); }
+      if (n === 7) { showErr('e-consent', ''); if (!f('f-consent').checked) return showErr('e-consent', t('e_consent')); if (d.qrCode) return next(); finishSignup(); }
     };
 
     if (f('q-form')) f('q-form').onsubmit = e => { e.preventDefault(); M().questions = f('f-q').value.trim(); save(); toast(t('q_saved')); };
@@ -640,6 +660,7 @@
       const m = M(), t0 = today(), saveBtn = f('plan-save'), nv = vaxOf(m), due = dueOf(m);
       const cal = calendar(f('cal-pick'), f('f-plan'), { min: t0, max: addYears(t0, 1), sug: due >= t0 ? iso(due) : '', vax: nv ? iso(nv.date) : '', pickLabel: t('your_day'),
         onPick: sel => { f('pick-card').innerHTML = sel ? `<span class="ic" aria-hidden="true">${sel.getDate()}</span><span><small>${t('your_day')}</small><b>${fmtLong(sel)}</b></span>` : pickEmpty(); saveBtn.textContent = sel ? t('save_d', { d: fmtShort(sel) }) : t('save_day'); } });
+      pickCal = cal;
       if (f('pick-vax')) f('pick-vax').onclick = () => { cal.set(f('pick-vax').dataset.day); toast(t('picked_vax')); };
       f('pick-form').onsubmit = e => { e.preventDefault(); const d = f('f-plan').value; if (!d) return showErr('e-plan', t('e_plan')); M().plannedDate = d; save(); render(); toast(t('planned_for', { d: fmt(parse(d)) })); };
     }
@@ -756,6 +777,11 @@
     'to-csignup': () => go('c-signup'),
     'auth-role': a => { S.authRole = a.dataset.role; save(); render(); },
     page: a => { S.lastRoute = route; go(a.dataset.page); },
+    'birth-ago': a => { if (!birthCal) return; birthCal.set(iso(addDays(today(), -Number(a.dataset.days)))); document.querySelectorAll('.su-chip').forEach(b => b.setAttribute('aria-pressed', String(b === a))); },
+    'pick-day': a => { if (!pickCal) return; pickCal.set(a.dataset.day); document.querySelectorAll('.su-chip').forEach(b => b.setAttribute('aria-pressed', String(b === a))); },
+    'open-cal': a => { const d = a.closest('form') && a.closest('form').querySelector('details.su-more'); if (d) { d.open = true; const c = d.querySelector('.cal'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); } },
+    ask: a => { sendAsk(a.dataset.q); go('assistant'); },
+    scroll: a => { const el = document.getElementById(a.dataset.target); if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); },
     eye: a => { const i = document.getElementById(a.dataset.for), show = i.type === 'password'; i.type = show ? 'text' : 'password'; a.querySelector('.ms').textContent = show ? 'visibility_off' : 'visibility'; },
     forgot: () => { const i = document.getElementById('f-lemail'); forgotEmail = (i?.value || '').trim(); forgotSent = ''; go('forgot'); },
     google: () => googleSignIn(),

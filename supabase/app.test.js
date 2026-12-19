@@ -16,7 +16,7 @@ function fakeDb() {
   const db = {
     st, sb: null,
     log: async (e, c) => { st.logs.push({ msg: String(e && e.message || e), ...c }); },
-    session: async () => me() ? { user: { id: me().id, email: me().email, user_metadata: me().meta } } : null,
+    session: async () => me() ? { access_token: 'fake-token', user: { id: me().id, email: me().email, user_metadata: me().meta } } : null,
     google: async () => { st.googleCalled = true; },
     googleReturn(email, name) { if (!st.users[email]) st.users[email] = { id: id('u'), email, pw: null, meta: { full_name: name, given_name: name.split(' ')[0] }, confirmed: true }; st.session = email; },
     signInPw: async (email, pw) => { const u = st.users[email]; if (!u || u.pw !== pw) return { error: { message: 'Invalid login credentials' } }; if (!u.confirmed) return { error: { message: 'Email not confirmed' } }; st.session = email; return { data: { user: { id: u.id, email, user_metadata: u.meta } } }; },
@@ -68,7 +68,7 @@ async function page(db, url = 'https://nextcheck.test/') {
   w.URL.createObjectURL = () => 'blob:x'; const aclick = w.HTMLAnchorElement.prototype.click; w.HTMLAnchorElement.prototype.click = function () { if (this.download) w.__download = this.download; else aclick.call(this); };
   if (!db.__origLoad) db.__origLoad = db.load; db.__w = w; db.load = async (...a) => { db.st.searchAtLoad = db.__w.location.search; return db.__origLoad(...a); };   // what the address bar holds when the session is read
   w.localStorage.setItem('nc3-a', JSON.stringify(db.__prefs || {}));
-  for (const f of ['js/qr.js', 'js/art.js', 'js/i18n.js', 'js/core.js', 'js/shell-a.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
+  for (const f of ['js/qr.js', 'js/art.js', 'js/i18n.js', 'js/faq.js', 'js/core.js', 'js/shell-a.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
   await wait(60);
   const $ = s => w.document.querySelector(s), txt = () => w.document.body.textContent.replace(/\s+/g, ' ');
   const click = async s => { const e = typeof s === 'string' ? $(s) : s; if (!e) throw new Error('missing ' + s); e.click(); await wait(); };
@@ -89,42 +89,36 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   ok(p.route() === 'welcome', 'opens on Welcome when nobody is signed in');
   ok(!/prototype|made-up|Reset/i.test(p.txt()), 'Welcome has no prototype or Reset text');
 
-  // 2. Email sign-up: 3 steps, no SMS code, then "check your email"
+  // 2. Mothers sign up with Google only: step 1 offers only Google, then name / mobile / 18+, a baby step with quick answers, privacy
   await p.click('[data-action="start-signup"]');
-  p.set('#f-sname', 'Priya'); p.set('#f-semail', 'priya@example.com'); p.set('#f-spw', 'longpassword'); p.set('#f-mobile', '9876543210'); p.$('#f-adult').checked = true;
-  await p.submit('#s1-form');
-  ok(p.$('#s2-form') && !p.$('#otp'), 'step 1 goes straight to step 2, no SMS code');
-  await pickDay(p, '#cal-birth'); p.$('input[name=treat][value=Diet]').checked = true; await p.submit('#s2-form');
-  ok(!!p.$('#s3-form'), 'step 2 → step 3 (privacy)');
-  p.$('#f-consent').checked = true; await p.submit('#s3-form');
-  ok(p.route() === 'check-email' && /priya@example.com/.test(p.txt()), 'email sign-up shows Check your email');
-  ok(!p.prefs().draft?.pw && !JSON.stringify(p.prefs()).includes('longpassword'), 'password is never kept in the browser');
-  ok(db.st.users['priya@example.com'].meta.nc_signup.birth && db.st.users['priya@example.com'].meta.nc_signup.treat === 'Diet', 'her sign-up details travel with the confirmation');
-  // 2b. Supabase's email limit reached: she is told to wait or use Google, not just "try again"
-  db.st.rateLimit = true; let q = await page(db);
-  await q.click('[data-action="start-signup"]');
-  q.set('#f-sname', 'Asha'); q.set('#f-semail', 'asha@example.com'); q.set('#f-spw', 'longpassword'); q.set('#f-mobile', '9876543211'); q.$('#f-adult').checked = true;
-  await q.submit('#s1-form'); await pickDay(q, '#cal-birth'); q.$('input[name=treat][value=Diet]').checked = true; await q.submit('#s2-form');
-  q.$('#f-consent').checked = true; await q.submit('#s3-form'); await wait(60);
-  ok(/in an hour/.test(q.txt()) && !/Could not create/.test(q.txt()), 'email limit reached: tells her to wait an hour or use Google');
-  db.st.rateLimit = false;
-  // 2c. Forgot password has its own screen: email, Send reset link, then Check your email
-  const toForgot = async (role, typed) => { const w = await page(db); await w.click(`[data-action="to-login"][data-role="${role}"]`); if (typed) w.set('#f-lemail', typed); await w.click('[data-action="forgot"]'); await wait(40); return w; };
-  { db.st.rateLimit = false; db.st.resetFail = false; db.st.resets = [];
-    let w = await toForgot('mother', 'priya@example.com');
-    ok(w.route() === 'forgot' && !!w.$('#forgot-form'), 'Forgot password opens its own screen');
-    ok(w.$('#f-femail').value === 'priya@example.com' && db.st.resets.length === 0, 'the email typed on Log in is carried over, nothing sent yet');
-    w.set('#f-femail', 'not-an-email'); await w.submit('#forgot-form'); await wait(40);
-    ok(!w.$('#e-femail').hidden && db.st.resets.length === 0, 'a wrong email is refused and nothing is sent');
-    w.set('#f-femail', 'priya@example.com'); await w.submit('#forgot-form'); await wait(60);
-    ok(w.route() === 'forgot' && /Check your email/.test(w.txt()) && /priya@example.com/.test(w.txt()) && db.st.resets.join() === 'priya@example.com', 'link sent: screen says Check your email with her address');
-    await w.click('[data-action="to-login"]'); ok(w.route() === 'login', 'Back to log in returns to Log in');
-    db.st.rateLimit = true; w = await toForgot('mother', 'priya@example.com'); await w.submit('#forgot-form'); await wait(60);
-    ok(!!w.$('#forgot-form') && /in an hour/.test(w.txt()) && !/Check your email/.test(w.txt()), 'email limit reached: stays on the form and says wait an hour');
-    db.st.rateLimit = false; db.st.resetFail = true; w = await toForgot('mother', 'priya@example.com'); await w.submit('#forgot-form'); await wait(60);
-    ok(!!w.$('#forgot-form') && /Could not send/.test(w.txt()) && !/Check your email/.test(w.txt()), 'other failure: stays on the form and says it could not be sent');
-    db.st.resetFail = false; w = await toForgot('clinician', ''); w.set('#f-femail', 'doc@example.com'); await w.submit('#forgot-form'); await wait(60);
-    await w.click('[data-action="to-login"]'); ok(w.route() === 'login' && /care team account|Care team/.test(w.txt()) && w.$('[data-action="auth-role"][data-role="clinician"][aria-selected="true"]'), 'care team: same screen, and Back returns to the care team log in'); }
+  ok(!!p.$('[data-action="google"]') && !p.$('#f-semail') && !p.$('#f-spw') && !p.$('#f-sname') && !p.$('#f-mobile'), 'sign-up step 1 shows only "Continue with Google": no email, password, name or mobile fields yet');
+  db.googleReturn('priya@example.com', 'Priya'); db.__prefs = p.prefs(); p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(80);
+  ok(p.route() === 'signup' && !!p.$('.g-done') && p.$('#f-sname').value === 'Priya' && !p.$('#f-semail') && !p.$('#f-spw'), 'back from Google: her name is filled in, still no email or password fields');
+  ok(!!p.$('#sq-form') && !p.$('#f-mobile') && !p.$('#f-birth') && /Step 1 of 6/.test(p.txt()) && /What should we call you/.test(p.txt()), 'question 1 of 6 asks only "What should we call you?" (one question per screen)');
+  await p.submit('#sq-form');
+  ok(!!p.$('#f-birth') && !p.$('#f-sname') && /When was your baby born/.test(p.txt()) && /Step 2 of 6/.test(p.txt()) && !!p.$('#cal-birth .cal-day') && !p.$('#cal-birth').closest('details') && !p.w.document.querySelector('.su-chip'), 'question 2: "When was your baby born?" shows a visible calendar (no hidden or collapsed calendar)');
+  await p.submit('#sq-form'); ok(!!p.$('#f-birth') && !p.$('input[name=treat]'), 'the birth question cannot be skipped');
+  await pickDay(p, '#cal-birth', 7); await wait(30);
+  ok(/^\d{4}-\d{2}-\d{2}$/.test(p.$('#f-birth').value) && /First test|first/i.test(p.$('#birth-card').textContent), 'picking a day in the calendar sets the birth date and shows her first test date');
+  await p.submit('#sq-form'); ok(!!p.$('input[name=treat][value=Diet]') && /How was your sugar managed/.test(p.txt()), 'question 3: how her sugar was managed');
+  await p.submit('#sq-form'); ok(!p.$('#f-hosp') && !p.$('#f-mobile'), 'the treatment question cannot be skipped');
+  p.$('input[name=treat][value=Diet]').checked = true; await p.submit('#sq-form');
+  ok(!!p.$('#f-hosp') && /optional/i.test(p.txt()), 'question 4: hospital, marked optional');
+  await p.submit('#sq-form'); ok(!!p.$('#f-mobile') && !!p.$('#f-adult'), 'question 5: mobile number and "I am 18 or older"');
+  await p.submit('#sq-form'); ok(!!p.$('#f-mobile') && !p.$('#f-consent'), 'a missing mobile number or 18+ tick stops her here');
+  p.set('#f-mobile', '9876543210'); p.$('#f-adult').checked = true; await p.submit('#sq-form');
+  ok(!!p.$('#f-consent') && /Step 6 of 6/.test(p.txt()), 'question 6: privacy and consent');
+  p.$('#f-consent').checked = true; await p.submit('#sq-form'); await wait(80);
+  ok(db.st.profiles[db.st.users['priya@example.com'].id]?.role === 'mother' && !JSON.stringify(p.prefs()).includes('password'), 'her profile is created with Google sign-in; no password is ever involved');
+  const keepSession = db.st.session; db.st.session = null;   // signed out for the log-in tests below
+  // 2c. Mothers' log-in is Google only; the care team keeps email + password, with Forgot password on its own screen
+  { db.st.resets = []; let w = await page(db); await w.click('[data-action="to-login"][data-role="mother"]');
+    ok(!!w.$('[data-action="google"]') && !w.$('#f-lemail') && !w.$('#f-lpw') && !w.$('[data-action="forgot"]'), 'mother log-in shows only "Continue with Google" (no email, password or Forgot password)');
+    await w.click('[data-action="auth-role"][data-role="clinician"]'); ok(!!w.$('#f-lemail') && !!w.$('#f-lpw') && !!w.$('[data-action="forgot"]'), 'the care team tab still has email, password and Forgot password');
+    await w.click('[data-action="forgot"]'); await wait(40); ok(w.route() === 'forgot' && !!w.$('#forgot-form'), 'care team Forgot password opens its own screen');
+    w.set('#f-femail', 'doc@example.com'); await w.submit('#forgot-form'); await wait(60);
+    ok(/Check your email/.test(w.txt()) && db.st.resets.join() === 'doc@example.com', 'link sent: screen says Check your email');
+    await w.click('[data-action="to-login"]'); ok(w.route() === 'login' && w.$('[data-action="auth-role"][data-role="clinician"][aria-selected="true"]'), 'Back returns to the care team log in'); }
   db.st.resetFail = false; db.st.rateLimit = false;
   // 2d. Reset link opened: the new-password sheet appears, checks length, saves
   { const w = await page(db); db.st.authCb('PASSWORD_RECOVERY', null); await wait(400);
@@ -133,19 +127,18 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
     ok(!!w.$('#np-form') && !db.st.newPw, 'new password under 8 characters is refused');
     w.set('#f-np', 'brandnewpass1'); await w.submit('#np-form'); await wait(60);
     ok(db.st.newPw === 'brandnewpass1' && !w.$('#np-form'), 'new password is saved and the sheet closes'); }
-  // log in before confirming
-  await p.click('[data-action="to-login"]'); p.set('#f-lemail', 'priya@example.com'); p.set('#f-lpw', 'longpassword'); await p.submit('#login-form');
-  ok(/Open the link we emailed/.test(p.txt()), 'log in before confirming says to open the email link');
-
-  // 3. She opens the confirmation link: rows are created, Today shows
-  db.confirm('priya@example.com'); db.__prefs = p.prefs();
-  p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(80);
-  ok(p.route() === 'home' && /Priya/.test(p.txt()), 'after confirming, her plan is created and Today opens');
-  ok(db.st.profiles[db.st.users['priya@example.com'].id]?.role === 'mother', 'profile row created in the database');
-
+  db.st.session = keepSession;
+  // 3. After sign-up Today opens
+  p = await page(db); await wait(80);
+  ok(p.route() === 'home' && /Priya/.test(p.txt()), 'after Google sign-up, her plan exists and Today opens');
   // 4. Pick a test day, calendar file, WhatsApp, questions, get ready → saved to the database
-  await p.click('[data-go="pick"]'); await wait(60);
+  p.w.NC.go('pick'); await wait(60);
   ok(p.$('#f-plan').value === '' && !/Save \d/.test(p.$('#plan-save').textContent), 'Pick a test day: no day is chosen until she picks one');
+  { p.w.document.querySelector('#cal-pick').closest('details').open = false; ok(!!p.$('#pick-card .cal-cta'), 'the empty "Choose a date" card has an Open calendar button');
+    await p.click('#pick-card .cal-cta'); ok(p.w.document.querySelector('#cal-pick').closest('details').open === true, 'the button opens the calendar'); }
+  ok(p.w.document.querySelectorAll('#pick-form .su-chip').length >= 4 && /Which morning suits you/.test(p.txt()), 'Pick a test day asks "Which morning suits you?" with quick answers');
+  await p.click(p.w.document.querySelectorAll('#pick-form .su-chip')[2]); await wait(30);
+  ok(p.$('#f-plan').value === p.w.document.querySelectorAll('#pick-form .su-chip')[2].dataset.day && /Save/.test(p.$('#plan-save').textContent) && p.w.document.querySelectorAll('#pick-form .su-chip')[2].getAttribute('aria-pressed') === 'true', 'tapping "In 1 week" picks that day, shows it selected and updates the Save button');
   await pickDay(p, '#cal-pick', 0); await p.submit('#pick-form'); await wait(700);
   ok(!!db.st.preg[db.st.users['priya@example.com'].id].planned, 'picked test day is saved to the database');
   await p.click('[data-action="add-cal"]'); ok(p.w.__download === 'nextcheck-sugar-test.ics', 'Add to my calendar downloads a calendar file');
@@ -199,10 +192,8 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   // 7. Log out, wrong password, log back in
   p.w.NC.go('settings'); await wait(); await p.click('[data-action="signout"]'); await wait(60);
   ok(p.route() === 'welcome' && !db.st.session, 'log out signs her out');
-  await p.click('[data-action="to-login"][data-role="mother"]'); p.set('#f-lemail', 'priya@example.com'); p.set('#f-lpw', 'wrongpass'); await p.submit('#login-form');
-  ok(/don't match an account/.test(p.txt()), 'wrong password shows the error');
-  p.set('#f-lpw', 'longpassword'); await p.submit('#login-form'); await wait(60);
-  ok(p.route() === 'home', 'right password opens Today');
+  db.googleReturn('priya@example.com', 'Priya'); db.__prefs = p.prefs(); p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(120);
+  ok(p.route() === 'home', 'logging in again with Google opens Today');
   p.w.NC.go('settings'); await wait(); await p.click('[data-action="signout"]'); await wait(60);
   await p.click('[data-action="to-login"][data-role="mother"]'); ok(p.route() === 'login', 'back on the log-in screen, signed out');
   db.st.session = 'priya@example.com'; db.st.authCb('SIGNED_IN', {}); await wait(120);   // she logs in from another tab
@@ -238,7 +229,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
 
   // 10. Mother arrives from the QR link (Google), details prefilled, shares with the clinic
   db.__prefs = {}; p = await page(db, 'https://nextcheck.test/?qr=' + code); await wait(80);
-  ok(p.route() === 'signup' && p.$('#f-sname').value === 'Anita' && /City Women/.test(p.txt()), 'QR link opens sign-up with her name and the clinic');
+  ok(p.route() === 'signup' && p.w.NC.S.draft.name === 'Anita' && !p.$('#f-sname') && /City Women/.test(p.txt()), 'QR link opens sign-up with her name kept, the clinic shown, and only Google offered');
   await p.click('[data-action="google"]'); ok(db.st.googleCalled, 'Continue with Google starts the real Google sign-in');
   db.googleReturn('anita@gmail.com', 'Anita Kumar'); db.__prefs = p.prefs(); p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(80);
   ok(p.route() === 'signup' && /Signed in with Google as anita@gmail.com|anita@gmail.com/.test(p.txt()), 'back from Google, step 1 shows her Google email');
@@ -248,13 +239,16 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   ok(!!sw, 'step 1 offers "Use a different account" after Google');
   if (sw) {
     await p.click(sw); await wait(60);
-    ok(!db.st.session && p.route() === 'signup' && !!p.$('[data-action="google"]') && !p.$('.g-done'), 'switching signs out and shows Google / email choices again');
-    ok(p.$('#f-sname').value === 'Anita' && p.w.NC.S.draft.qrCode === code && p.w.NC.S.draft.birth, 'QR details are kept after switching');
+    ok(!db.st.session && p.route() === 'signup' && !!p.$('[data-action="google"]') && !p.$('.g-done'), 'switching signs out and shows the Google choice again');
+    ok(p.w.NC.S.draft.name === 'Anita' && p.w.NC.S.draft.qrCode === code && p.w.NC.S.draft.birth, 'QR details are kept after switching');
     db.googleReturn('anita@gmail.com', 'Anita Kumar'); db.__prefs = p.prefs(); p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(80);
   }
-  p.set('#f-mobile', '9123456789'); p.$('#f-adult').checked = true; await p.submit('#s1-form');
-  ok(p.$('#f-birth').value && p.$('input[name=treat][value=Insulin]').checked, 'baby step is prefilled from the QR');
-  await p.submit('#s2-form'); p.$('#f-consent').checked = true; await p.submit('#s3-form');
+  await p.submit('#sq-form'); ok(!!p.$('#f-birth').value, 'her birth date from the QR is kept');
+  await p.submit('#sq-form'); ok(p.$('input[name=treat][value=Insulin]').checked, 'treatment is prefilled from the QR');
+  await p.submit('#sq-form'); await p.submit('#sq-form');
+  p.set('#f-mobile', '9123456789'); p.$('#f-adult').checked = true; await p.submit('#sq-form');
+  ok(/Step 6 of 7/.test(p.txt()), 'with a QR code there are 7 questions (the last is sharing with the clinic)');
+  p.$('#f-consent').checked = true; await p.submit('#sq-form');
   ok(/Share with your clinic|clinic/i.test(p.txt()) && p.$('[data-action="share-clinic"][data-yes="1"]'), 'QR sign-up asks to share with the clinic');
   ok(!/remind/i.test(p.txt()), 'the share question does not promise reminders');
   await p.click('[data-action="share-clinic"][data-yes="1"]'); await wait(80);
@@ -277,6 +271,24 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   // 12. Mother sees "Added by", stops sharing, deletes her account
   db.googleReturn('anita@gmail.com', 'Anita Kumar'); p = await page(db); await wait(80);
   p.w.NC.go('history'); await wait(); ok(/Meera/.test(p.txt()) && !/Called, booked/.test(p.txt()), 'her History shows "Added by" and never the care note');
+  p.w.NC.go('home'); await wait(); ok(!p.$('.hm-acts [data-go="pick"]') && p.$$ === undefined && p.w.document.querySelectorAll('.hm-q').length === 5, 'Home shows 5 questions and no "Pick a test day" tile');
+  await p.click(p.w.document.querySelectorAll('.hm-q')[1]); await wait(60); ok(p.route() === 'assistant' && /No food for at least 8 hours/.test(p.$('#as-log').textContent), 'tapping a question on Home opens the assistant with the answer already shown');
+  p.w.NC.go('plan'); await wait(); ok(!!p.$('[data-go="pick"]'), 'she can still pick a test day from the Test plan screen');
+  // Assistant chat: entry on the Guide, asking, answers, errors, nothing saved in the browser
+  p.w.NC.go('guide'); await wait(); ok(!!p.$('[data-go="assistant"]') && /Ask the assistant/.test(p.txt()), 'Guide has an "Ask NextCheck" button');
+  await p.click('[data-go="assistant"]'); await wait(); ok(p.route() === 'assistant' && /not a doctor/.test(p.txt()) && p.$('#as-form') && p.$('#as-chips'), 'the chat screen opens with a "not a doctor" note and the example questions');
+  let netCalls = 0; p.w.fetch = async () => { netCalls++; throw new Error('the chat must not use the network'); };
+  await p.click(p.$('[data-ask]')); await wait(40);
+  ok(/followed? up|glucose drink|OGTT/i.test(p.$('#as-log').textContent) && p.$('.as-user') && p.$('.as-assistant') && p.$('#as-chips').hidden, 'tapping an example shows her question and a pre-written answer as two bubbles, and the examples hide');
+  p.set('#f-ask', 'What is the capital of France?'); await p.submit('#as-form'); await wait(40);
+  ok(/can only answer questions about your follow-up sugar test/.test(p.$('#as-log').textContent) && p.$('.as-off_topic') && p.$('#f-ask').value === '' && !p.$('#as-chips').hidden, 'an off-topic question gets the polite refusal, the box is cleared and the examples come back');
+  p.set('#f-ask', 'What does my result mean? Is it normal?'); await p.submit('#as-form'); await wait(40);
+  ok(/ask your doctor or care team/.test(p.$('.as-medical p').textContent) && /can't say what a result means/.test(p.$('.as-medical p').textContent), 'a "what does my result mean" question gets the firm "ask your doctor" answer');
+  p.set('#f-ask', 'I have chest pain'); await p.submit('#as-form'); await wait(40);
+  ok(/contact your doctor now/.test(p.$('.as-urgent p').textContent), 'urgent words get the emergency message');
+  p.set('#f-ask', '   '); const n = p.$('#as-log').children.length; await p.submit('#as-form'); await wait(40); ok(p.$('#as-log').children.length === n, 'an empty question is ignored');
+  ok(netCalls === 0, 'the assistant makes no network calls at all (no server, no API key)');
+  ok(!Object.keys(p.w.localStorage).some(k => /Ask|capital|France|chest/i.test(p.w.localStorage.getItem(k) || '')), 'the chat is not saved in the browser');
   p.w.NC.go('settings'); await wait(); await p.click('[data-action="stop-share"]'); await p.click('#sheet-ok'); await wait(80);
   ok(db.st.links[anita].stopped, 'Stop sharing saved');
   await p.click('[data-action="delete"]'); await p.click('#sheet-ok'); await wait(80);
@@ -295,7 +307,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   p = await page(db); await wait(80);
   ok(p.route() === 'welcome', 'a half-finished email sign-up reopens on the landing page');
   await p.click('.lp-hero [data-action="start-signup"]'); await wait(60);
-  ok(p.route() === 'signup' && !!p.$('#s2-form'), 'Create an account returns her to the step she was on');
+  ok(p.route() === 'signup' && !!p.$('#sq-form'), 'Create an account returns her to the question she was on');
   db.__prefs = { draft: { step: 'email', email: 'rani@example.com' } }; p = await page(db); await wait(80);
   ok(p.route() === 'welcome', 'someone waiting on the confirmation email also sees the landing page first');
 

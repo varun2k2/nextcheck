@@ -5,3 +5,7 @@ shots/
 .env.*
 .vercel
 .DS_Store
+images/
+serve.py
+tools/
+img/onboarding-sheet.jpg
