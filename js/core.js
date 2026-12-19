@@ -431,11 +431,14 @@
     // "Get ready" uses the Stitch Food Log layout: stat cards, a checklist, quick-add chips into a tray.
     prep: { title: () => t('prep_card'), html: () => {
       const m = M(), done = prepDone(m), bag = m.bag || [];
-      return `<div class="page-head"><h1 class="h-screen">${t('prep_title')}</h1><p class="muted">${t('prep_sub')}</p></div>
-        <div class="st-stats two">${stat(t('prep_ready'), `${done.length}/${PREP.length}`, t('prep_card_sub', { n: done.length, m: PREP.length }))}${stat(t('test_day'), dayOf(m) < today() ? t('now') : fmtShort(dayOf(m)), m.plannedDate ? t('you_picked') : t('guideline_date'))}</div>
-        <section class="card stack">${secHead(t('checklist'), '', `<span class="num sec-count" id="prep-count">${done.length} / ${PREP.length}</span>`)}
+      return `<header class="auth-head"><p class="su-lab">${t('test_day')}</p><h1 class="h-screen">${t('prep_title')}</h1><p class="muted small">${t('prep_sub')}</p></header>
+        <article class="hm-hero"><header>${t('prep_ready')}<span class="num" id="prep-count">${done.length} / ${PREP.length}</span></header><div class="hm-body"><div class="pg" aria-hidden="true"><i id="prep-bar" style="width:${Math.round(done.length / PREP.length * 100)}%"></i></div>
+          <p class="hm-line"><b>${t('test_day')}:</b> ${dayOf(m) < today() ? t('now') : fmtShort(dayOf(m))}</p><p class="hm-line muted">${m.plannedDate ? t('you_picked') : t('guideline_date')}</p></div></article>
+        <h2 class="hm-sec">${t('checklist')}</h2>
+        <section class="stack">
           <ul class="checks">${PREP.map((k, i) => `<li><label><input type="checkbox" data-prep="${i}" ${done.includes(i) ? 'checked' : ''}><span>${t(k)}</span></label>${k === 'k3' ? waShareBtn('btn btn-ghost btn-sm wa-inline') : ''}</li>`).join('')}</ul></section>
-        <section class="card stack">${secHead(t('bag'), '', `<span class="small muted">${t('items_n', { n: bag.length })}</span>`)}
+        <h2 class="hm-sec">${t('bag')} <span class="small muted">· ${t('items_n', { n: bag.length })}</span></h2>
+        <section class="stack">
           <div class="field"><span class="label-text">${t('quick')}</span><div class="chips">${['b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map(k => `<button type="button" class="chip" data-action="bag-add" data-item="${k}">${ms('add')}${t(k)}</button>`).join('')}</div></div>
           <div class="field"><label for="f-other">${t('other')}</label><div class="row-input"><input id="f-other" class="input" placeholder="${t('other_ph')}"><button type="button" class="btn btn-secondary" data-action="bag-custom">${t('add')}</button></div></div>
           <div class="tray" aria-live="polite">${bag.length ? bag.map((x, i) => `<div class="tray-item"><span>${/^b\d$/.test(x) ? t(x) : esc(x)}</span><button type="button" class="icon-btn" data-action="bag-rm" data-i="${i}" aria-label="${t('remove')}">${ms('close')}</button></div>`).join('') : `<p class="small muted">${t('bag_empty')}</p>`}</div></section>
@@ -683,6 +686,7 @@
       const m = M(), k = iso(dayOf(m)); m.prep = m.prep || {};
       m.prep[k] = [...v.querySelectorAll('[data-prep]:checked')].map(x => Number(x.dataset.prep)); save();
       if (f('prep-count')) f('prep-count').textContent = `${m.prep[k].length} / ${PREP.length}`;
+      if (f('prep-bar')) f('prep-bar').style.width = Math.round(m.prep[k].length / PREP.length * 100) + '%';
     });
     if (f('f-other')) f('f-other').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); v.querySelector('[data-action="bag-custom"]').click(); } };
 

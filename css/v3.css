@@ -378,7 +378,7 @@ body[data-route="signup"] .banner-info, body[data-route="login"] .banner-info { 
 .lp-whycard { text-align: center; }
 
 /* ===== Home (Today), Luma look: greeting, green hero card, quick-action tiles, plan list. Scoped to the home route. ===== */
-body[data-route="home"], body[data-route="pick"], body[data-route="result"], body[data-route="history"], body[data-route="settings"] { --bg: #fbf8f3; --surface: #fff; --ink: #26302e; --ink-muted: #5b6865; --line: #e3d9cb; --st-primary: #3e6b63; --st-primary-container: #2f544d; --st-highest: #e6dccd; --brand: #3e6b63; --brand-strong: #2f544d; --brand-soft: #e3ece4; --st-bg: #fbf8f3; --teal-50: #f4ece1; --teal-100: #e3ece4; }
+body[data-route="home"], body[data-route="pick"], body[data-route="result"], body[data-route="prep"], body[data-route="history"], body[data-route="settings"] { --bg: #fbf8f3; --surface: #fff; --ink: #26302e; --ink-muted: #5b6865; --line: #e3d9cb; --st-primary: #3e6b63; --st-primary-container: #2f544d; --st-highest: #e6dccd; --brand: #3e6b63; --brand-strong: #2f544d; --brand-soft: #e3ece4; --st-bg: #fbf8f3; --teal-50: #f4ece1; --teal-100: #e3ece4; }
 .hm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 4px 0 14px; }
 .hm-h { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.5rem, 6vw, 1.9rem); line-height: 1.2; margin: 0 0 8px; }
 .hm-pill { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 99px; background: #e3ece4; color: #2f544d; font-size: .8rem; font-weight: 500; }
@@ -475,3 +475,25 @@ body[data-route="settings"] .hm-sec { margin-top: 4px; }
 .chat-fab .ms { font-size: 26px; } .chat-fab:hover { background: #a24d2d; } .chat-fab:focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 5px #3e6b63; }
 .chat-fab[hidden] { display: none; }
 body.has-fab #view { padding-bottom: 92px; }
+
+/* ===== Get ready, Luma look ===== */
+body[data-route="prep"] .auth-head { text-align: left; gap: 6px; margin-bottom: 14px; }
+body[data-route="prep"] .h-screen { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.2; margin: 0; }
+body[data-route="prep"] .su-lab { margin: 0; color: #b85a37; font-weight: 600; font-size: .85rem; }
+.pg { height: 8px; background: #e6dccd; border-radius: 99px; overflow: hidden; margin-bottom: 8px; } .pg i { display: block; height: 100%; background: #3e6b63; border-radius: 99px; transition: width .3s ease; }
+body[data-route="prep"] .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+body[data-route="prep"] .checks li { background: #fff; border: 1px solid #e3d9cb; border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+body[data-route="prep"] .checks label { display: flex; align-items: center; gap: 12px; flex: 1; cursor: pointer; min-width: 0; }
+body[data-route="prep"] .checks input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #c9bfae; background: #fff; flex: none; margin: 0; display: grid; place-items: center; cursor: pointer; }
+body[data-route="prep"] .checks input[type=checkbox]:checked { background: #3e6b63; border-color: #3e6b63; }
+body[data-route="prep"] .checks input[type=checkbox]:checked::after { content: ""; width: 6px; height: 11px; border-right: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(45deg) translate(-1px, -1px); }
+body[data-route="prep"] .checks input[type=checkbox]:focus-visible { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #3e6b63; }
+body[data-route="prep"] .checks li:has(input:checked) { background: #f1f6f2; border-color: #cfe0d4; } body[data-route="prep"] .checks li:has(input:checked) span { color: var(--ink-muted); }
+body[data-route="prep"] .chip { border: 1px solid #e3d9cb; background: #fff; border-radius: 99px; padding: 8px 14px; font: inherit; font-size: .88rem; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; } body[data-route="prep"] .chip .ms { font-size: 18px; color: #b85a37; }
+body[data-route="prep"] .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+body[data-route="prep"] .tray-item { background: #e3ece4; color: #2f544d; border-radius: 99px; padding: 6px 8px 6px 14px; display: inline-flex; align-items: center; gap: 4px; margin: 0 6px 6px 0; }
+body[data-route="prep"] .input { background: #fff; border-color: #e3d9cb; }
+body[data-route="prep"] .btn-secondary { background: transparent; color: #2f544d; border: 1px solid #d6c9b6; }
+body[data-route="prep"] .checks label > span { background: none; border: 0; padding: 0; min-height: 0; box-shadow: none; font-weight: 500; }
+body[data-route="prep"] .tray { display: flex; flex-wrap: wrap; border: 0; padding: 0; background: none; }
+body[data-route="prep"] .checks label { background: none; border: 0; padding: 0; min-height: 0; box-shadow: none; border-radius: 0; flex: 1 1 200px; }
