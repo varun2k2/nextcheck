@@ -417,6 +417,7 @@ window.NC_TEXT = {
   rq_l3: ['Your report', 'आपकी रिपोर्ट'], rq_q3: ['Your test results and prescription', 'आपकी जाँच के नतीजे और पर्चा'], rq_s3: ["Type the numbers from your report and add a photo or PDF of the prescription. Skip what you don't have.", 'रिपोर्ट के अंक लिखें और पर्चे की फ़ोटो या PDF जोड़ें। जो आपके पास न हो, उसे छोड़ दें।'],
   rq_l4: ['Next test', 'अगली जाँच'], rq_q4: ['When is your next test?', 'आपकी अगली जाँच कब है?'],
   rq_l5: ['Advice', 'सलाह'], rq_q5: ['Anything the doctor advised?', 'डॉक्टर ने कोई सलाह दी?'],
+  hist_lab: ['Your record', 'आपका रिकॉर्ड'], set_lab: ['Your account', 'आपका खाता'], set_account: ['Your details', 'आपकी जानकारी'],
   as_title: ['Ask NextCheck', 'NextCheck से पूछें'],
   as_ph: ['Type your question', 'अपना सवाल लिखें'], as_send: ['Send', 'भेजें'],
   as_you: ['You', 'आप'], as_bot: ['NextCheck assistant', 'NextCheck सहायक'],

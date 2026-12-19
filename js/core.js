@@ -390,7 +390,7 @@
 
     history: { title: () => t('nav_history'), main: 'history', html: () => {
       const m = M(), rs = [...(m.results || [])].sort((a, b) => a.testDate < b.testDate ? 1 : -1);
-      return `<h1 class="h-screen">${t('hist_title')}</h1>
+      return `<header class="auth-head"><p class="su-lab">${t('hist_lab')}</p><h1 class="h-screen">${t('hist_title')}</h1></header>
         <dl class="kv card"><dt>${t('name_lbl')}</dt><dd>${esc(m.name)}</dd><dt>${t('born')}</dt><dd>${fmt(parse(m.birthDate))}</dd><dt>${t('treated')}</dt><dd>${treatWord(m.treatment)}</dd></dl>
         ${rs.length ? `<div class="timeline">${rs.map(r => `<div class="timeline-item"><span class="dot" aria-hidden="true"></span><div class="card stack">
           <div class="row"><strong class="num">${fmt(parse(r.testDate))}</strong><span class="spacer"></span>${pill('done')}</div>
@@ -452,7 +452,8 @@
 
     settings: { title: () => t('settings'), back: 'home', html: () => {
       const m = M(), a = acct(), c = m.clinic ? { name: m.clinic } : null;
-      return `<div class="list">
+      return `<header class="auth-head"><p class="su-lab">${t('set_lab')}</p><h1 class="h-screen">${t('settings')}</h1></header>
+        <h2 class="hm-sec">${t('set_account')}</h2><div class="list">
           <button class="list-row" data-go="edit">${ms('edit')}<span>${t('s_edit')}</span><span class="chev" aria-hidden="true">›</span></button></div>
         <section class="card stack">${secHead(t('s_clinic'), '', secIcon('local_hospital'))}
           ${c ? `<p><b>${t('s_clinic_on', { c: esc(c.name) })}</b><br><span class="small muted">${t('s_clinic_sees')}</span></p><button class="btn btn-danger btn-sm" data-action="stop-share">${t('s_stop')}</button>`

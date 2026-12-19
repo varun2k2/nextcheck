@@ -450,3 +450,22 @@ body[data-route="result"] .steps-bar i { height: 5px; border-radius: 3px; }
 body[data-route="result"] .cal-picked, body[data-route="result"] .choice span, body[data-route="result"] .input { background: #fff; border-color: #e3d9cb; }
 body[data-route="result"] .rq[hidden] { display: none; }
 .rq-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* ===== History and Settings, Luma look ===== */
+body[data-route="history"] .auth-head, body[data-route="settings"] .auth-head { text-align: left; gap: 6px; margin-bottom: 14px; }
+body[data-route="history"] .h-screen, body[data-route="settings"] .h-screen { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.2; margin: 0; }
+body[data-route="history"] .su-lab, body[data-route="settings"] .su-lab { margin: 0; color: #b85a37; font-weight: 600; font-size: .85rem; }
+body[data-route="history"] .card, body[data-route="settings"] .card { background: #fff; border: 1px solid #e3d9cb; border-radius: 18px; box-shadow: none; }
+body[data-route="history"] .kv { background: #f4ece1; border-color: #eadfce; }
+body[data-route="history"] .kv dt { color: var(--ink-muted); font-size: .8rem; } body[data-route="history"] .kv dd { font-weight: 600; }
+body[data-route="history"] .timeline-item .dot { background: #3e6b63; box-shadow: 0 0 0 4px #e3ece4; }
+body[data-route="history"] .timeline::before, body[data-route="history"] .timeline-item::before { border-color: #e3d9cb; background-color: #e3d9cb; }
+body[data-route="history"] .timeline-item .num { font-family: var(--font-display); font-size: 1.05rem; color: #2f544d; }
+body[data-route="history"] .tag { background: #f9e5dc; color: #8a3f22; border-radius: 99px; }
+body[data-route="history"] .banner-info, body[data-route="settings"] .banner-info { background: #f4ece1; color: var(--ink); }
+body[data-route="settings"] .list-row { background: #fff; border: 1px solid #e3d9cb; border-radius: 16px; box-shadow: none; }
+body[data-route="settings"] .list-row .ms { color: #3e6b63; }
+body[data-route="settings"] .btn-secondary { background: transparent; color: #2f544d; border: 1px solid #d6c9b6; }
+body[data-route="settings"] .btn-danger { background: transparent; color: #a8392d; border: 1px solid #e3b4ac; box-shadow: none; }
+body[data-route="settings"] .btn-danger:hover { background: #fbeceb; }
+body[data-route="settings"] .hm-sec { margin-top: 4px; }
