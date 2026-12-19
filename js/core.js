@@ -249,6 +249,14 @@
 
   // Assistant chat (kept in memory only, never saved in the browser). js/faq.js picks a pre-written answer; there is no server and no API key.
   let chatLog = [], birthCal = null, pickCal = null;
+  // Floating "Ask NextCheck" button: on every screen a signed-in mother sees, except the chat itself
+  function updateFab(sc) {
+    let b = document.getElementById('chat-fab');
+    if (!b) { b = document.createElement('button'); b.id = 'chat-fab'; b.type = 'button'; b.className = 'chat-fab'; b.dataset.go = 'assistant'; document.body.appendChild(b); }
+    const a = S.cur && acct(), show = !!(a && a.role === 'mother' && !sc.clin && !['welcome', 'login', 'signup', 'forgot', 'check-email', 'assistant'].includes(route));
+    b.hidden = !show; document.body.classList.toggle('has-fab', show);
+    b.innerHTML = `${ms('chat')}<span class="sr-only">${t('as_cta')}</span>`; b.setAttribute('aria-label', t('as_cta')); b.title = t('as_cta');
+  }
   function rqShow(n) {   // show question n of the Add my result questionnaire
     const form = document.getElementById('res-form'); if (!form || n < 1 || n > 5) return; form.dataset.step = n;
     form.querySelectorAll('.rq').forEach(sec => { sec.hidden = Number(sec.dataset.q) !== n; });
@@ -607,6 +615,7 @@
     const sub = document.getElementById('subnav'); const subHtml = (!sc.clin && SHELL.subnav) ? SHELL.subnav(route) : ''; sub.innerHTML = subHtml; sub.hidden = !subHtml;
     const nav = document.getElementById('bottomnav'); const navHtml = (!sc.clin && SHELL.bottomnav) ? SHELL.bottomnav(route) : ''; nav.innerHTML = navHtml; nav.hidden = !navHtml;
     document.body.dataset.route = route;
+    updateFab(sc);
     bind(view);
     if (SHELL.bind) SHELL.bind(view, route);
   }

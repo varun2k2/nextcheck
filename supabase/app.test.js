@@ -87,6 +87,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   // 1. Welcome
   let p = await page(db);
   ok(p.route() === 'welcome', 'opens on Welcome when nobody is signed in');
+  ok(!p.$('#chat-fab') || p.$('#chat-fab').hidden, 'no floating chat button when nobody is signed in');
   ok(!/prototype|made-up|Reset/i.test(p.txt()), 'Welcome has no prototype or Reset text');
 
   // 2. Mothers sign up with Google only: step 1 offers only Google, then name / mobile / 18+, a baby step with quick answers, privacy
@@ -204,6 +205,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   // 7. Log out, wrong password, log back in
   p.w.NC.go('settings'); await wait(); await p.click('[data-action="signout"]'); await wait(60);
   ok(p.route() === 'welcome' && !db.st.session, 'log out signs her out');
+  ok(!p.$('#chat-fab') || p.$('#chat-fab').hidden, 'after log out the floating chat button is gone');
   db.googleReturn('priya@example.com', 'Priya'); db.__prefs = p.prefs(); p = await page(db, 'https://nextcheck.test/?code=from-link'); await wait(120);
   ok(p.route() === 'home', 'logging in again with Google opens Today');
   p.w.NC.go('settings'); await wait(); await p.click('[data-action="signout"]'); await wait(60);
@@ -283,6 +285,11 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   // 12. Mother sees "Added by", stops sharing, deletes her account
   db.googleReturn('anita@gmail.com', 'Anita Kumar'); p = await page(db); await wait(80);
   p.w.NC.go('history'); await wait(); ok(/Meera/.test(p.txt()) && !/Called, booked/.test(p.txt()), 'her History shows "Added by" and never the care note');
+  { const fab = () => p.$('#chat-fab'); p.w.NC.go('home'); await wait();
+    ok(fab() && !fab().hidden && fab().getAttribute('aria-label') === 'Ask NextCheck', 'a floating Ask NextCheck button shows on Today');
+    for (const r of ['history', 'guide', 'plan', 'prep', 'settings', 'result']) { p.w.NC.go(r); await wait(); ok(fab() && !fab().hidden, 'the floating button shows on ' + r); }
+    await p.click(fab()); await wait(); ok(p.route() === 'assistant' && fab().hidden, 'tapping it opens the chat, and the button hides on the chat screen');
+    p.w.NC.go('home'); await wait(); }
   p.w.NC.go('home'); await wait(); ok(!p.$('.hm-acts [data-go="pick"]') && p.$$ === undefined && p.w.document.querySelectorAll('.hm-q').length === 5, 'Home shows 5 questions and no "Pick a test day" tile');
   await p.click(p.w.document.querySelectorAll('.hm-q')[1]); await wait(60); ok(p.route() === 'assistant' && /No food for at least 8 hours/.test(p.$('#as-log').textContent), 'tapping a question on Home opens the assistant with the answer already shown');
   p.w.NC.go('plan'); await wait(); ok(!!p.$('[data-go="pick"]'), 'she can still pick a test day from the Test plan screen');

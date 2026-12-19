@@ -469,3 +469,9 @@ body[data-route="settings"] .btn-secondary { background: transparent; color: #2f
 body[data-route="settings"] .btn-danger { background: transparent; color: #a8392d; border: 1px solid #e3b4ac; box-shadow: none; }
 body[data-route="settings"] .btn-danger:hover { background: #fbeceb; }
 body[data-route="settings"] .hm-sec { margin-top: 4px; }
+
+/* Floating "Ask NextCheck" button */
+.chat-fab { position: fixed; right: max(16px, calc(50% - 300px)); bottom: 88px; z-index: 20; width: 56px; height: 56px; border-radius: 50%; border: 0; background: #b85a37; color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 8px 22px rgba(120, 50, 20, .35); }
+.chat-fab .ms { font-size: 26px; } .chat-fab:hover { background: #a24d2d; } .chat-fab:focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 5px #3e6b63; }
+.chat-fab[hidden] { display: none; }
+body.has-fab #view { padding-bottom: 92px; }
