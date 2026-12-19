@@ -535,3 +535,8 @@ body[data-route="edit"] .btn-primary.btn-block { min-height: 52px; }
 body[data-route] .choice input:checked + span { background: #3e6b63; border-color: #3e6b63; color: #fff; }
 body[data-route] .choice input:checked + span .ms, body[data-route] .choice input:checked + span i { color: #fff; }
 body[data-route] .choice input:focus-visible + span { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #3e6b63; }
+
+/* Phone width: the empty date card keeps its text readable and the Open calendar button gets its own line */
+.cal-picked { flex-wrap: wrap; }
+.cal-picked .cal-cta { margin-left: auto; }
+@media (max-width: 480px) { .cal-picked .cal-cta { flex: 1 1 100%; margin-left: 0; justify-content: center; } .cal-picked > span:not(.ic) { flex: 1 1 0; min-width: 0; } .chat-fab { width: 52px; height: 52px; right: 14px; } }
