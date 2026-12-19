@@ -249,6 +249,12 @@
 
   // Assistant chat (kept in memory only, never saved in the browser). js/faq.js picks a pre-written answer; there is no server and no API key.
   let chatLog = [], birthCal = null, pickCal = null;
+  function rqShow(n) {   // show question n of the Add my result questionnaire
+    const form = document.getElementById('res-form'); if (!form || n < 1 || n > 5) return; form.dataset.step = n;
+    form.querySelectorAll('.rq').forEach(sec => { sec.hidden = Number(sec.dataset.q) !== n; });
+    form.querySelectorAll('#rq-bar i').forEach((i, k) => i.classList.toggle('on', k < n)); const lab = form.querySelector('#rq-bar span'); if (lab) lab.textContent = t('a_step', { n, m: 5 });
+    const b = form.querySelector('#rq-back'); if (b) b.hidden = n === 1; window.scrollTo(0, 0);
+  }
   const chatHtml = () => chatLog.map(m => `<div class="as-msg as-${m.role}${m.kind ? ' as-' + m.kind : ''}"><span class="as-who">${m.role === 'user' ? t('as_you') : t('as_bot')}</span><p>${esc(m.content)}</p></div>`).join('');
   function sendAsk(text) {
     text = String(text || '').trim().slice(0, 500); if (!text) return;
@@ -552,6 +558,20 @@
   // Add a result: the mother's form (Hindi or English) and the doctor's form (English), same fields.
   function resultForm(doc) {
     const L = (k, en) => doc ? en : t(k);
+    if (!doc) {   // mother: a questionnaire, one question per screen (all fields live in one form; only one screen shows at a time)
+      const hd = (n, label, title, sub) => `<header class="auth-head"><p class="su-lab">0${n} / ${label}</p><h1 class="h-screen">${title}</h1>${sub ? `<p class="muted small">${sub}</p>` : ''}</header>`;
+      const nx = `<button type="button" class="btn btn-primary btn-block" data-action="rq-next">${t('a_next')}</button>`;
+      return `<form id="res-form" class="stack rq-form" data-step="1" novalidate>
+        <div class="steps-bar" id="rq-bar" aria-label="${t('a_step', { n: 1, m: 5 })}">${Array.from({ length: 5 }, (_, i) => `<i class="${i < 1 ? 'on' : ''}"></i>`).join('')}<span>${t('a_step', { n: 1, m: 5 })}</span></div>
+        <button type="button" class="link-back" data-action="rq-back" id="rq-back" hidden>${ms('arrow_back')}${t('a_back')}</button>
+        <section class="rq stack" data-q="1">${hd(1, t('rq_l1'), t('rq_q1'))}<div class="field"><button type="button" class="cal-picked date-toggle" id="t-tdate" aria-expanded="false"></button><div id="cal-tdate" class="cal" hidden></div><input type="hidden" id="f-tdate" value="${iso(today())}">${err('e-tdate')}</div>${nx}</section>
+        <section class="rq stack" data-q="2" hidden>${hd(2, t('rq_l2'), t('res_title'))}<fieldset class="choices answer-grid"><legend class="sr-only">${t('said_label')}</legend>${SAID.map(([v, k, sh]) => `<label class="choice"><input type="radio" name="said" value="${v}"><span><i class="ms" aria-hidden="true">${sh}</i>${t(k)}</span></label>`).join('')}</fieldset>${err('e-said')}${nx}</section>
+        <section class="rq stack" data-q="3" hidden>${hd(3, t('rq_l3'), t('rq_q3'), t('rq_s3'))}
+          <div class="rq-nums"><div class="field"><label for="f-fast">${t('fasting')}</label><input id="f-fast" class="input" inputmode="numeric" placeholder="92"></div><div class="field"><label for="f-2h">${t('twoh')}</label><input id="f-2h" class="input" inputmode="numeric" placeholder="128"></div></div>${err('e-vals')}<p class="hint">${t('nums_hint')}</p>
+          <div class="field"><label class="cal-picked date-toggle rx-card" for="f-rx"><span class="ic empty" id="rx-ic" aria-hidden="true">${ms('description')}</span><span><small>${t('rx')}</small><b id="rx-name">${t('rx_up')}</b></span><span class="chg" id="rx-chg">${t('upload')}</span></label><input type="file" id="f-rx" class="rx-input" accept="image/*,application/pdf"></div>${nx}</section>
+        <section class="rq stack" data-q="4" hidden>${hd(4, t('rq_l4'), t('rq_q4'))}<div class="field"><button type="button" class="cal-picked date-toggle" id="t-next" aria-expanded="false"></button><div id="cal-next" class="cal" hidden></div><input type="hidden" id="f-next" value=""><span class="hint" id="h-next">${t('next_hint_0')}</span>${err('e-next')}</div>${nx}</section>
+        <section class="rq stack" data-q="5" hidden>${hd(5, t('rq_l5'), t('rq_q5'))}<div class="field"><label class="sr-only" for="f-note">${t('advice')}</label><textarea id="f-note" class="input" placeholder="${t('advice_ph')}"></textarea></div><button class="btn btn-primary btn-block" type="submit">${t('save_result')}</button></section></form>`;
+    }
     return `<form id="res-form" class="stack" novalidate><h1 class="h-screen">${L('res_title', doc ? `Add a result for ${esc(findMother(S.cSel)?.name || '')}` : '')}</h1>
       <div class="field"><button type="button" class="cal-picked date-toggle" id="t-tdate" aria-expanded="false"></button><div id="cal-tdate" class="cal" hidden></div><input type="hidden" id="f-tdate" value="${iso(today())}">${err('e-tdate')}</div>
       ${doc ? '' : `<div class="field"><label class="cal-picked date-toggle rx-card" for="f-rx"><span class="ic empty" id="rx-ic" aria-hidden="true">${ms('description')}</span><span><small>${t('rx')}</small><b id="rx-name">${t('rx_up')}</b></span><span class="chg" id="rx-chg">${t('upload')}</span></label><input type="file" id="f-rx" class="rx-input" accept="image/*,application/pdf"></div>`}
@@ -675,6 +695,7 @@
       dateCard(v, 't-tdate', 'cal-tdate', tdate, L('test_date', 'Test date'), { min: parse(m.birthDate), max: t0, sug: '', vax: '', after: suggest });
       nextCal = dateCard(v, 't-next', 'cal-next', next, L('next_date', 'Next test date'), { min: addDays(t0, 1), max: addYears(t0, 3), start: addYears(t0, 1), sug: '', vax: '' });
       v.querySelectorAll('input[name=said]').forEach(r => r.onchange = suggest);
+      if (!doc) { ['cal-tdate', 'cal-next'].forEach(id => { f(id).hidden = false; }); ['t-tdate', 't-next'].forEach(id => f(id).setAttribute('aria-expanded', 'true')); }
       const rx = f('f-rx');
       if (rx) rx.onchange = () => { const file = rx.files[0]; if (!file) return; const ic = f('rx-ic'); ic.classList.remove('empty');
         if (file.type.startsWith('image/')) ic.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="">`; else ic.textContent = 'PDF';
@@ -780,6 +801,14 @@
     'birth-ago': a => { if (!birthCal) return; birthCal.set(iso(addDays(today(), -Number(a.dataset.days)))); document.querySelectorAll('.su-chip').forEach(b => b.setAttribute('aria-pressed', String(b === a))); },
     'pick-day': a => { if (!pickCal) return; pickCal.set(a.dataset.day); document.querySelectorAll('.su-chip').forEach(b => b.setAttribute('aria-pressed', String(b === a))); },
     'open-cal': a => { const d = a.closest('form') && a.closest('form').querySelector('details.su-more'); if (d) { d.open = true; const c = d.querySelector('.cal'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); } },
+    'rq-next': () => { const form = document.getElementById('res-form'); if (!form) return; const n = Number(form.dataset.step), val = id => document.getElementById(id), vv = form.querySelector('input[name=said]:checked');
+      ['e-tdate', 'e-said', 'e-vals', 'e-next'].forEach(id => showErr(id, ''));
+      if (n === 1 && !val('f-tdate').value) return showErr('e-tdate', t('e_tdate'));
+      if (n === 2 && !vv) return showErr('e-said', t('e_said'));
+      if (n === 3 && [val('f-fast').value.trim(), val('f-2h').value.trim()].some(x => x && !/^\d{2,3}$/.test(x))) return showErr('e-vals', t('e_nums'));
+      if (n === 4) { const nv = val('f-next').value; if (!nv) return showErr('e-next', t('e_next')); if (val('f-tdate').value && nv <= val('f-tdate').value) return showErr('e-next', t('e_next_after')); }
+      rqShow(n + 1); },
+    'rq-back': () => { const form = document.getElementById('res-form'); if (form) rqShow(Number(form.dataset.step) - 1); },
     ask: a => { sendAsk(a.dataset.q); go('assistant'); },
     scroll: a => { const el = document.getElementById(a.dataset.target); if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); },
     eye: a => { const i = document.getElementById(a.dataset.for), show = i.type === 'password'; i.type = show ? 'text' : 'password'; a.querySelector('.ms').textContent = show ? 'visibility_off' : 'visibility'; },

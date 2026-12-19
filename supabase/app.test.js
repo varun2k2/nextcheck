@@ -150,6 +150,18 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
 
   // 5. Add my result with a report file
   p.w.NC.go('result'); await wait();
+  { const D = p.w.document, shown = () => [...D.querySelectorAll('#res-form .rq')].filter(x => !x.hidden).map(x => x.dataset.q).join();
+    ok(shown() === '1' && /Step 1 of 5/.test(p.txt()) && /When was your test/.test(p.txt()) && D.querySelector('#rq-back').hidden, 'Add my result starts with one question: "When was your test?" (Step 1 of 5, no Back yet)');
+    ok(D.querySelector('#cal-tdate .cal-day') && !D.querySelector('#cal-tdate').hidden, 'the test date question shows an open calendar');
+    await p.click('[data-action="rq-next"]'); ok(shown() === '2' && /Step 2 of 5/.test(p.txt()) && !D.querySelector('#rq-back').hidden, 'Next goes to question 2: what the doctor said');
+    await p.click('[data-action="rq-next"]'); ok(shown() === '2' && !p.$('#e-said').hidden, 'she cannot move on without choosing what the doctor said');
+    p.$('input[name=said][value=Normal]').checked = true; p.$('input[name=said][value=Normal]').dispatchEvent(new p.w.Event('change')); await p.click('[data-action="rq-next"]');
+    ok(shown() === '3' && !!D.querySelector('.rq[data-q="3"] #f-fast') && !!D.querySelector('.rq[data-q="3"] #f-2h') && !!D.querySelector('.rq[data-q="3"] #f-rx'), 'question 3 asks for the numbers AND the prescription together (fasting, 2-hour, upload)');
+    p.set('#f-fast', 'abc'); await p.click('.rq[data-q="3"] [data-action="rq-next"]'); ok(shown() === '3' && !p.$('#e-vals').hidden, 'numbers must be digits only');
+    p.set('#f-fast', '92'); p.set('#f-2h', '128'); await p.click('.rq[data-q="3"] [data-action="rq-next"]');
+    ok(shown() === '4' && /When is your next test/.test(p.txt()) && /\d{4}-\d{2}-\d{2}/.test(p.$('#f-next').value), 'question 4: next test date, already set one year ahead because the answer was Normal');
+    await p.click('[data-action="rq-back"]'); ok(shown() === '3' && p.$('#f-fast').value === '92', 'Back returns to question 3 and keeps what she typed');
+    await p.click('.rq[data-q="3"] [data-action="rq-next"]'); await p.click('.rq[data-q="4"] [data-action="rq-next"]'); ok(shown() === '5' && !!D.querySelector('.rq[data-q="5"] button[type=submit]'), 'question 5: advice, with the Save button'); }
   p.$('input[name=said][value=Normal]').checked = true; p.$('input[name=said][value=Normal]').dispatchEvent(new p.w.Event('change'));
   const file = new p.w.File(['x'], 'report.pdf', { type: 'application/pdf' }); Object.defineProperty(p.$('#f-rx'), 'files', { value: [file] });
   await p.submit('#res-form'); await wait(120);

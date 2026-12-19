@@ -378,7 +378,7 @@ body[data-route="signup"] .banner-info, body[data-route="login"] .banner-info { 
 .lp-whycard { text-align: center; }
 
 /* ===== Home (Today), Luma look: greeting, green hero card, quick-action tiles, plan list. Scoped to the home route. ===== */
-body[data-route="home"], body[data-route="pick"] { --bg: #fbf8f3; --surface: #fff; --ink: #26302e; --ink-muted: #5b6865; --line: #e3d9cb; --st-primary: #3e6b63; --st-primary-container: #2f544d; --st-highest: #e6dccd; --brand: #3e6b63; --brand-strong: #2f544d; --brand-soft: #e3ece4; --st-bg: #fbf8f3; --teal-50: #f4ece1; --teal-100: #e3ece4; }
+body[data-route="home"], body[data-route="pick"], body[data-route="result"], body[data-route="history"], body[data-route="settings"] { --bg: #fbf8f3; --surface: #fff; --ink: #26302e; --ink-muted: #5b6865; --line: #e3d9cb; --st-primary: #3e6b63; --st-primary-container: #2f544d; --st-highest: #e6dccd; --brand: #3e6b63; --brand-strong: #2f544d; --brand-soft: #e3ece4; --st-bg: #fbf8f3; --teal-50: #f4ece1; --teal-100: #e3ece4; }
 .hm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 4px 0 14px; }
 .hm-h { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.5rem, 6vw, 1.9rem); line-height: 1.2; margin: 0 0 8px; }
 .hm-pill { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 99px; background: #e3ece4; color: #2f544d; font-size: .8rem; font-weight: 500; }
@@ -440,3 +440,13 @@ body[data-route="pick"] .cal-picked { background: #fff; border: 1px solid #e3d9c
 .cal .cal-day[aria-pressed="true"] span { background: #3e6b63; color: #fff; box-shadow: none; font-weight: 600; }
 .cal .cal-day:focus-visible span { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #3e6b63; }
 .cal-jump select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%233e6b63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
+/* Add my result questionnaire, Luma look */
+body[data-route="result"] .auth-head { text-align: left; gap: 6px; }
+body[data-route="result"] .auth-head .h-screen { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.2; }
+body[data-route="result"] .su-lab { margin: 0; color: #b85a37; font-weight: 600; font-size: .85rem; }
+body[data-route="result"] .steps-bar { flex-wrap: wrap; margin-bottom: 8px; } body[data-route="result"] .steps-bar span { order: -1; flex: 0 0 100%; margin: 0 0 4px; text-align: right; font-weight: 500; }
+body[data-route="result"] .steps-bar i { height: 5px; border-radius: 3px; }
+body[data-route="result"] .cal-picked, body[data-route="result"] .choice span, body[data-route="result"] .input { background: #fff; border-color: #e3d9cb; }
+body[data-route="result"] .rq[hidden] { display: none; }
+.rq-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
