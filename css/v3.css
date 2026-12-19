@@ -355,8 +355,8 @@ body[data-route="signup"] .btn-primary.btn-block, body[data-route="login"] .btn-
 body[data-route="signup"] .link-back, body[data-route="login"] .link-back, body[data-route="c-signup"] .link-back, body[data-route="forgot"] .link-back, body[data-route="check-email"] .link-back, body[data-route="signup"] a, body[data-route="login"] a, body[data-route="c-signup"] a , body[data-route="forgot"] a , body[data-route="check-email"] a { color: #3e6b63; }
 body[data-route="signup"] .banner-info, body[data-route="login"] .banner-info, body[data-route="c-signup"] .banner-info , body[data-route="forgot"] .banner-info , body[data-route="check-email"] .banner-info { background: #f4ece1; color: var(--ink); }
 
-/* ===== Landing: the real screens from Varun's design sheet (img/postpartum-sheet.jpg, 1280x720, four phones side by side). Each .lp-shot shows one phone by cropping the sheet with CSS; the file is used as is. ===== */
-.lp-shot { background: #f6e9df url(../img/postpartum-sheet.jpg) no-repeat; background-size: 496% auto; background-position: var(--x, 0%) 66.6%; aspect-ratio: 258 / 546; width: 100%; border-radius: 36px; box-shadow: 0 18px 40px rgba(60, 40, 20, .18); }
+/* ===== Landing: real screenshots of the app (img/app-*.jpg, made with tools/make_stub.py and made-up data). ===== */
+.lp-shot { background: #fbf8f3 var(--img) no-repeat center top; background-size: cover; border: 1px solid #e3d9cb; aspect-ratio: 258 / 546; width: 100%; border-radius: 36px; box-shadow: 0 18px 40px rgba(60, 40, 20, .18); }
 .lp-hshot { position: absolute; right: 0; top: 30px; width: 215px; z-index: 1; }
 .lp-hero-vis { height: 470px; }
 .lp-shots { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 32px 18px; grid-template-columns: repeat(2, 1fr); justify-items: center; }

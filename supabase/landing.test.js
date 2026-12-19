@@ -31,7 +31,7 @@ async function open(lang, opts = {}) {
   ok(await go('.lp-end [data-action="start-signup"]', 'signup'), 'bottom Create an account opens sign-up');
   ok(await go('.lp-foot [data-page="page-privacy"]', 'page-privacy'), 'footer Privacy link works');
   const h = await open('hi'), ht = h.document.querySelector('.lp').textContent;
-  ok(/आपका डेटा, आपका/.test(ht) && /आपकी 6 हफ़्ते की जाँच/.test(ht) && h.document.documentElement.lang === 'hi', 'Hindi landing page shows Hindi words');
+  ok(/आपका डेटा, आपका/.test(ht) && /आपकी जाँच की योजना/.test(ht) && h.document.documentElement.lang === 'hi', 'Hindi landing page shows Hindi words');
   const enLeft = ['Why this test matters', 'How NextCheck helps', 'Everything for test day', 'For doctors and nurses', 'Start your plan today'].filter(s => ht.includes(s));
   ok(enLeft.length === 0, 'no English section titles left in Hindi' + (enLeft.length ? ': ' + enLeft : ''));
   const css = fs.readFileSync(path.join(root, 'css/v3.css'), 'utf8');

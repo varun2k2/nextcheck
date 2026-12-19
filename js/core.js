@@ -301,12 +301,12 @@
             ${S.lang === 'hi' ? `<p class="small muted">${t('draft_hi')}</p>` : ''}</div>
           <div class="lp-hero-vis"><div class="lp-arch" aria-hidden="true"></div>
             <img class="lp-hmb" src="img/mother-baby.jpg" alt="${t('lp_mb_alt')}" width="615" height="312">
-            <div class="lp-shot lp-hshot" style="--x:64.4%" role="img" aria-label="${t('lp_sc3_alt')}"></div>
+            <div class="lp-shot lp-hshot" style="--img:url(/img/app-home.jpg)" role="img" aria-label="${t('lp_sc1_alt')}"></div>
             <div class="lp-chips" aria-hidden="true"><span>${ms('event')}${t('lp_m1_h')}</span><span>${ms('checklist')}${t('lp_m2_h')}</span><span>${ms('forum')}${t('lp_chip3')}</span></div></div>
         </div></section>
         <section class="lp-sec lp-cream" id="lp-why"><div class="lp-in"><div class="lp-whycard"><h2>${t('lp_why_t')}</h2><p>${t('lp_why_1')}</p><p><b>${t('lp_why_2')}</b></p><p>${t('lp_why_3')}</p></div></div></section>
         <section class="lp-sec lp-cream" id="lp-how"><div class="lp-in"><h2>${t('lp_how_t')}</h2>
-          <ol class="lp-shots">${[['6.5%', 'lp_sc1'], ['35.4%', 'lp_sc2'], ['64.4%', 'lp_sc3'], ['93.4%', 'lp_sc4']].map(([x, k], i) => `<li><div class="lp-shot" style="--x:${x}" role="img" aria-label="${t(k + '_alt')}"></div><h3 class="fl-lab"><span>0${i + 1} /</span> ${t(k)}</h3></li>`).join('')}</ol></div></section>
+          <ol class="lp-shots">${[['home', 'lp_sc1'], ['plan', 'lp_sc2'], ['result', 'lp_sc3'], ['assistant', 'lp_sc4']].map(([x, k], i) => `<li><div class="lp-shot" style="--img:url(/img/app-${x}.jpg)" role="img" aria-label="${t(k + '_alt')}"></div><h3 class="fl-lab"><span>0${i + 1} /</span> ${t(k)}</h3></li>`).join('')}</ol></div></section>
 
         <section class="lp-sec lp-cream" id="lp-care"><div class="lp-in lp-split">
           <div><h2>${t('lp_clinic_t')}</h2><p>${t('lp_clinic_b')}</p><button class="btn btn-secondary" data-action="to-login" data-role="clinician">${ms('stethoscope')}${t('lp_clinic_cta')}</button></div>
