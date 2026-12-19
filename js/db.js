@@ -114,7 +114,7 @@
   /* ---------- Mother: create and save ---------- */
   async function createMother(d, lang) {
     const s = await session(); const uid = s.user.id, now = new Date().toISOString();
-    await must(sb.from('profiles').upsert({ id: uid, role: 'mother', display_name: d.name, mobile: d.mobile || null, language: lang || 'en', adult_confirmed_at: now, consent_at: now }), 'create-profile');
+    await must(sb.from('profiles').upsert({ id: uid, role: 'mother', display_name: d.name, mobile: d.mobile || null, language: lang || 'en', consent_at: now }), 'create-profile');
     const preg = await must(sb.from('pregnancies').insert({ mother_id: uid, baby_birth_date: d.birth, gdm_treatment: d.treat, hospital: d.hosp || null }).select().single(), 'create-pregnancy');
     await must(sb.from('tests').insert({ pregnancy_id: preg.id, mother_id: uid, due_date: plusDays(d.birth, 42) }), 'create-test');
     if (d.qrCode) await must(sb.rpc('use_qr', { qr_code: d.qrCode, share: !!d.share }), 'use-qr');

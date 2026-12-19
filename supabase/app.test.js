@@ -105,9 +105,9 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   await p.submit('#sq-form'); ok(!p.$('#f-hosp') && !p.$('#f-mobile'), 'the treatment question cannot be skipped');
   p.$('input[name=treat][value=Diet]').checked = true; await p.submit('#sq-form');
   ok(!!p.$('#f-hosp') && /optional/i.test(p.txt()), 'question 4: hospital, marked optional');
-  await p.submit('#sq-form'); ok(!!p.$('#f-mobile') && !!p.$('#f-adult'), 'question 5: mobile number and "I am 18 or older"');
-  await p.submit('#sq-form'); ok(!!p.$('#f-mobile') && !p.$('#f-consent'), 'a missing mobile number or 18+ tick stops her here');
-  p.set('#f-mobile', '9876543210'); p.$('#f-adult').checked = true; await p.submit('#sq-form');
+  await p.submit('#sq-form'); ok(!!p.$('#f-mobile') && !p.$('#f-adult') && !/18 or older/.test(p.$('#sq-form').textContent), 'question 5: mobile number only, no "I am 18 or older" box');
+  await p.submit('#sq-form'); ok(!!p.$('#f-mobile') && !p.$('#f-consent'), 'a missing mobile number stops her here');
+  p.set('#f-mobile', '9876543210'); await p.submit('#sq-form');
   ok(!!p.$('#f-consent') && /Step 6 of 6/.test(p.txt()), 'question 6: privacy and consent');
   p.$('#f-consent').checked = true; await p.submit('#sq-form'); await wait(80);
   ok(db.st.profiles[db.st.users['priya@example.com'].id]?.role === 'mother' && !JSON.stringify(p.prefs()).includes('password'), 'her profile is created with Google sign-in; no password is ever involved');
@@ -260,7 +260,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   await p.submit('#sq-form'); ok(!!p.$('#f-birth').value, 'her birth date from the QR is kept');
   await p.submit('#sq-form'); ok(p.$('input[name=treat][value=Insulin]').checked, 'treatment is prefilled from the QR');
   await p.submit('#sq-form'); await p.submit('#sq-form');
-  p.set('#f-mobile', '9123456789'); p.$('#f-adult').checked = true; await p.submit('#sq-form');
+  p.set('#f-mobile', '9123456789'); await p.submit('#sq-form');
   ok(/Step 6 of 7/.test(p.txt()), 'with a QR code there are 7 questions (the last is sharing with the clinic)');
   p.$('#f-consent').checked = true; await p.submit('#sq-form');
   ok(/Share with your clinic|clinic/i.test(p.txt()) && p.$('[data-action="share-clinic"][data-yes="1"]'), 'QR sign-up asks to share with the clinic');

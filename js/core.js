@@ -371,7 +371,7 @@
       if (d.step === 5) body = `<form id="sq-form" class="stack" novalidate>${back}${qhead(t('ql_hosp'), t('q_hosp'), t('q_hosp_sub'))}${banner}<div class="field"><label class="sr-only" for="f-hosp">${t('f_hosp')}</label><input id="f-hosp" class="input" value="${esc(d.hosp || '')}"></div>${nextBtn()}</form>`;
       if (d.step === 6) body = `<form id="sq-form" class="stack" novalidate>${back}${qhead(t('ql_mob'), t('q_mobile'))}${banner}
           <div class="field"><div class="input-icon phone">${ms('smartphone')}<span class="cc">+91</span><input id="f-mobile" class="input" inputmode="numeric" autocomplete="tel-national" maxlength="10" aria-label="${t('f_mobile')}" value="${esc(d.mobile || '')}"></div><span class="hint">${t('f_mobile_hint')}</span>${err('e-mobile')}</div>
-          <label class="agree"><input type="checkbox" id="f-adult" ${d.adult ? 'checked' : ''}><span class="box" aria-hidden="true"></span><span>${t('c_adult')}</span></label>${err('e-adult')}${nextBtn()}</form>`;
+          ${nextBtn()}</form>`;
       if (d.step === 7) body = `<form id="sq-form" class="stack" novalidate>${back}${qhead(t('su_l3'), t('s3_title'))}
           <div class="tile tile-row">${ms('inventory_2')}<div><b>${t('p1_t')}</b><p class="small muted">${t('p1')}</p></div></div>
           <div class="tile tile-row">${ms('lock')}<div><b>${t('p2_t')}</b><p class="small muted">${t('p2')}</p></div></div>
@@ -680,8 +680,8 @@
       if (n === 3) { showErr('e-birth', ''); const b = f('f-birth').value; if (!b) return showErr('e-birth', t('e_birth')); d.birth = b; return next(); }
       if (n === 4) { showErr('e-treat', ''); const tr = (v.querySelector('input[name=treat]:checked') || {}).value; if (!tr) return showErr('e-treat', t('e_treat')); d.treat = tr; return next(); }
       if (n === 5) { d.hosp = f('f-hosp').value.trim(); return next(); }
-      if (n === 6) { showErr('e-mobile', ''); showErr('e-adult', ''); const mobile = f('f-mobile').value.replace(/\D/g, ''); let ok = true;
-        if (!/^[6-9]\d{9}$/.test(mobile)) ok = showErr('e-mobile', t('e_mobile')); if (!f('f-adult').checked) ok = showErr('e-adult', t('e_adult')); if (!ok) return; d.mobile = mobile; d.adult = true; return next(); }
+      if (n === 6) { showErr('e-mobile', ''); const mobile = f('f-mobile').value.replace(/\D/g, ''); let ok = true;
+        if (!/^[6-9]\d{9}$/.test(mobile)) ok = showErr('e-mobile', t('e_mobile')); if (!ok) return; d.mobile = mobile; return next(); }
       if (n === 7) { showErr('e-consent', ''); if (!f('f-consent').checked) return showErr('e-consent', t('e_consent')); if (d.qrCode) return next(); finishSignup(); }
     };
 
