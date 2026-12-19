@@ -419,13 +419,16 @@
       if (!m.paused) vis.push({ t: t('my_test'), d, sub: d < t0 ? t('vis_over') : m.plannedDate ? t('you_picked') : t('guideline_date'), tag: t('tag_lab'), btn: `<button class="btn btn-secondary btn-sm" data-go="pick">${m.plannedDate ? t('change_day') : t('pick_day')}</button>` });
       if (firstOf(m)) for (const w of [6, 10, 14]) { const x = addDays(parse(m.birthDate), w * 7); if (x >= t0) vis.push({ t: t('baby_vax_w', { w }), d: x, sub: t('at_clinic'), tag: t('tag_baby'), cls: 'tag-orange' }); }
       vis.sort((a, b) => a.d - b.d);
-      return `<div class="page-head"><h1 class="h-screen">${t('plan_title')}</h1><p class="muted">${t('plan_sub')}</p>${pill(st)}</div>
-        <section class="card stack">${secHead(t('sched'), t('sched_sub'), secIcon('clinical_notes'))}
-          <div class="tiles3">${tiles.map(([l, v, s]) => `<div class="tile"><small>${l}</small><b class="num">${v}</b><span>${s}</span></div>`).join('')}</div>
-          <div class="tile tile-row">${ms('stethoscope')}<div><b>${t('doctor_adv')}</b><p class="small muted">${lr && lr.note ? esc(lr.note) : t('adv_none')}</p></div></div></section>
-        <section class="card stack">${secHead(t('visits'), '', secIcon('calendar_month'))}
-          ${vis.length ? vis.map(x => `<article class="act-card"><header><div><h3>${x.t}</h3><p class="small muted num">${fmtMid(x.d)}</p></div><span class="tag ${x.cls || ''}">${x.tag}</span></header><p class="small muted">${x.sub}</p>${x.btn || ''}</article>`).join('') : `<p class="muted small">${t('no_visits')}</p>`}</section>
-        <section class="card stack"><h2 class="h-card">${t('questions')}</h2><form id="q-form" class="stack" novalidate><div class="field"><label for="f-q">${t('q_label')}</label><textarea id="f-q" class="input" placeholder="${t('q_ph')}">${esc(m.questions || '')}</textarea><span class="hint">${t('q_private')}</span></div><button class="btn btn-primary btn-block" type="submit">${t('q_save')}</button></form></section>`;
+      const mon = dt => dt.toLocaleDateString(loc(), { month: 'short' });
+      return `<header class="auth-head"><p class="su-lab">${t('pk_lab')}</p><h1 class="h-screen">${t('plan_title')}</h1><p class="muted small">${t('plan_sub')}</p></header>
+        <article class="hm-hero"><header>${t('t_next')}${pill(st)}</header><div class="hm-body"><p class="hm-big"><span class="hm-word">${m.paused ? t('st_paused') : fmtShort(d)}</span></p><p class="hm-line muted">${t('st_' + st)}</p></div></article>
+        <h2 class="hm-sec">${t('sched')}</h2>
+        <ol class="tp-steps">${tiles.map(([l, v, sub]) => `<li><span class="tp-dot" aria-hidden="true"></span><div><small>${l}</small><b>${v}</b><span>${sub}</span></div></li>`).join('')}</ol>
+        <div class="hm-row tp-advice"><span class="hm-ri" aria-hidden="true">${ms('stethoscope')}</span><span><b>${t('doctor_adv')}</b><small>${lr && lr.note ? esc(lr.note) : t('adv_none')}</small></span></div>
+        <h2 class="hm-sec">${t('visits')}</h2>
+        ${vis.length ? vis.map(x => `<article class="act-card tp-visit"><div class="tp-date" aria-hidden="true"><b>${x.d.getDate()}</b><small>${mon(x.d)}</small></div><div class="tp-body"><header><div><h3>${x.t}</h3><p class="small muted num">${fmtMid(x.d)}</p></div><span class="tag ${x.cls || ''}">${x.tag}</span></header><p class="small muted">${x.sub}</p>${x.btn || ''}</div></article>`).join('') : `<p class="muted small">${t('no_visits')}</p>`}
+        <h2 class="hm-sec">${t('questions')}</h2>
+        <section class="card stack"><form id="q-form" class="stack" novalidate><div class="field"><label for="f-q">${t('q_label')}</label><textarea id="f-q" class="input" placeholder="${t('q_ph')}">${esc(m.questions || '')}</textarea><span class="hint">${t('q_private')}</span></div><button class="btn btn-primary btn-block" type="submit">${t('q_save')}</button></form></section>`;
     } },
 
     // "Get ready" uses the Stitch Food Log layout: stat cards, a checklist, quick-add chips into a tray.
