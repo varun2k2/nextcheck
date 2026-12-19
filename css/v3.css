@@ -378,7 +378,7 @@ body[data-route="signup"] .banner-info, body[data-route="login"] .banner-info { 
 .lp-whycard { text-align: center; }
 
 /* ===== Home (Today), Luma look: greeting, green hero card, quick-action tiles, plan list. Scoped to the home route. ===== */
-body[data-route="home"], body[data-route="pick"], body[data-route="result"], body[data-route="prep"], body[data-route="plan"], body[data-route="history"], body[data-route="settings"] { --bg: #fbf8f3; --surface: #fff; --ink: #26302e; --ink-muted: #5b6865; --line: #e3d9cb; --st-primary: #3e6b63; --st-primary-container: #2f544d; --st-highest: #e6dccd; --brand: #3e6b63; --brand-strong: #2f544d; --brand-soft: #e3ece4; --st-bg: #fbf8f3; --teal-50: #f4ece1; --teal-100: #e3ece4; }
+body[data-route="home"], body[data-route="pick"], body[data-route="result"], body[data-route="guide"], body[data-route="edit"], body[data-route="prep"], body[data-route="plan"], body[data-route="history"], body[data-route="settings"] { --bg: #fbf8f3; --surface: #fff; --ink: #26302e; --ink-muted: #5b6865; --line: #e3d9cb; --st-primary: #3e6b63; --st-primary-container: #2f544d; --st-highest: #e6dccd; --brand: #3e6b63; --brand-strong: #2f544d; --brand-soft: #e3ece4; --st-bg: #fbf8f3; --teal-50: #f4ece1; --teal-100: #e3ece4; }
 .hm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 4px 0 14px; }
 .hm-h { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.5rem, 6vw, 1.9rem); line-height: 1.2; margin: 0 0 8px; }
 .hm-pill { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 99px; background: #e3ece4; color: #2f544d; font-size: .8rem; font-weight: 500; }
@@ -515,3 +515,23 @@ body[data-route="plan"] .tag { background: #e3ece4; color: #2f544d; border-radiu
 body[data-route="plan"] .btn-secondary { background: transparent; color: #2f544d; border: 1px solid #d6c9b6; align-self: flex-start; }
 body[data-route="plan"] .card { background: #fff; border: 1px solid #e3d9cb; border-radius: 18px; box-shadow: none; }
 body[data-route="plan"] .input { background: #fff; border-color: #e3d9cb; }
+
+/* ===== Guide and Edit my details, Luma look ===== */
+body[data-route="guide"] .auth-head, body[data-route="edit"] .auth-head { text-align: left; gap: 6px; margin-bottom: 14px; }
+body[data-route="guide"] .h-screen, body[data-route="edit"] .h-screen { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.2; margin: 0; }
+body[data-route="guide"] .su-lab, body[data-route="edit"] .su-lab { margin: 0; color: #b85a37; font-weight: 600; font-size: .85rem; }
+body[data-route="guide"] .guide .gc { border: 0; border-radius: 22px; box-shadow: none; padding: 18px; }
+body[data-route="guide"] .guide .gc.c1 { background: #dfeadf; } body[data-route="guide"] .guide .gc.c2 { background: #f8d9cc; } body[data-route="guide"] .guide .gc.c3 { background: #f4e6cf; } body[data-route="guide"] .guide .gc.c4 { background: #e4e6f6; }
+body[data-route="guide"] .guide .gc .ic { background: #fff; color: #3e6b63; width: 40px; height: 40px; border-radius: 50%; }
+body[data-route="guide"] .guide .gc h3 { font-family: var(--font-display); font-size: 1.1rem; color: #2a352f; }
+body[data-route="guide"] .guide .gc p { color: #3d4a46; }
+body[data-route="guide"] .guide .gc.as-cta { background: #fff; border: 1px solid #e3d9cb; }
+body[data-route="guide"] .guide .gc .btn-secondary { background: #fff; color: #2f544d; border: 1px solid #d6c9b6; }
+body[data-route="guide"] .banner-info { background: #f4ece1; color: var(--ink); }
+body[data-route="edit"] .input, body[data-route="edit"] .choice span, body[data-route="edit"] .cal-picked { background: #fff; border-color: #e3d9cb; }
+body[data-route="edit"] .btn-primary.btn-block { min-height: 52px; }
+
+/* Selected answer pills and cards keep their filled look on every Luma screen (the white override above must not hide them) */
+body[data-route] .choice input:checked + span { background: #3e6b63; border-color: #3e6b63; color: #fff; }
+body[data-route] .choice input:checked + span .ms, body[data-route] .choice input:checked + span i { color: #fff; }
+body[data-route] .choice input:focus-visible + span { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #3e6b63; }

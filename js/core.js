@@ -394,7 +394,7 @@
       <div class="as-chips" id="as-chips">${['as_s1', 'as_s2', 'as_s3'].map(k => `<button type="button" class="chip" data-ask="${t(k)}">${t(k)}</button>`).join('')}</div>
       <form id="as-form" class="as-form" novalidate><label class="sr-only" for="f-ask">${t('as_ph')}</label><input id="f-ask" class="input" maxlength="500" autocomplete="off" placeholder="${t('as_ph')}"><button class="btn btn-primary" type="submit">${t('as_send')}</button></form>` },
 
-    guide: { title: () => t('nav_guide'), main: 'guide', html: () => `<h1 class="h-screen">${t('g_h')}</h1>${guideHtml()}` },
+    guide: { title: () => t('nav_guide'), main: 'guide', html: () => `<header class="auth-head"><p class="su-lab">${t('gd_lab')}</p><h1 class="h-screen">${t('g_h')}</h1></header>${guideHtml()}` },
 
     history: { title: () => t('nav_history'), main: 'history', html: () => {
       const m = M(), rs = [...(m.results || [])].sort((a, b) => a.testDate < b.testDate ? 1 : -1);
@@ -480,6 +480,7 @@
     } },
 
     edit: { title: () => t('edit_title'), back: 'settings', html: () => { const m = M(); return `<form id="edit-form" class="stack" novalidate>
+        <header class="auth-head"><p class="su-lab">${t('set_account')}</p><h1 class="h-screen">${t('edit_title')}</h1></header>
         ${field('f-ename', t('f_name'), 'text', 'given-name', 'person', m.name)}
         <div class="field"><label for="f-emobile">${t('f_mobile')}</label><div class="input-icon phone">${ms('smartphone')}<span class="cc">+91</span><input id="f-emobile" class="input" inputmode="numeric" maxlength="10" value="${esc(m.mobile)}"></div>${err('e-emobile')}</div>
         <div class="field"><span class="label-text">${t('f_birth')}</span><div id="ebirth-card" class="cal-picked"></div><div id="cal-ebirth" class="cal"></div><input type="hidden" id="f-ebirth" value="${m.birthDate}">${err('e-ebirth')}</div>
