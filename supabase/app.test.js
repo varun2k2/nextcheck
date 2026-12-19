@@ -273,6 +273,7 @@ const pickDay = async (p, calSel, back) => { const days = [...p.w.document.query
   p.w.NC.go('settings'); await wait(); await p.click('[data-action="signout"]'); await wait(60);
   await p.click('[data-action="to-login"][data-role="clinician"]'); p.set('#f-lemail', 'meera@hospital.org'); p.set('#f-lpw', 'longpassword'); await p.submit('#login-form'); await wait(60);
   ok(p.route() === 'c-home' && /Anita/.test(p.txt()), 'care team list shows the mother who shared');
+  ok(!/1 mothers/.test(p.txt()), 'the care team alert never says "1 mothers"');
   await p.click('[data-action="c-open"]'); await p.click('[data-go="c-result"]');
   p.$('input[name=said][value="A little high"]').checked = true; p.$('input[name=said][value="A little high"]').dispatchEvent(new p.w.Event('change'));
   await p.click('#t-next'); await pickDay(p, '#cal-next', 5); await p.submit('#res-form'); await wait(80);
